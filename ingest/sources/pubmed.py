@@ -1,5 +1,6 @@
 """PubMed (NCBI E-utilities) : articles dont une affiliation contient « Lille ».
 Découpage par année pour passer sous la limite de 10 000 résultats d'esearch."""
+import datetime as dt
 import os
 import xml.etree.ElementTree as ET
 
@@ -59,17 +60,42 @@ def parse_article(art) -> dict | None:
             "kw": kw, "authors": authors, "type": "article"}
 
 
-def fetch(year_from=2015, year_to=2026, max_per_year=10000, **_):
-    out = []
+def _ids(start, end, probe=False):
+    term = f"Lille[Affiliation] AND ({start:%Y/%m/%d}[dp] : {end:%Y/%m/%d}[dp])"
+    r = get(BASE + "esearch.fcgi", _p({"db": "pubmed", "term": term,
+                                      "retmax": 5 if probe else 9999, "retmode": "json"}))["esearchresult"]
+    ids, count = r["idlist"], int(r["count"])
+    if probe or count == len(set(ids)):
+        return ids
+    if start == end or count <= 9999:
+        raise RuntimeError("résultat PubMed incomplet")
+    mid = start + (end - start) // 2
+    merged = dict.fromkeys(_ids(start, mid) + _ids(mid + dt.timedelta(days=1), end))
+    if len(merged) != count:
+        raise RuntimeError("comptage PubMed incohérent après découpage")
+    return list(merged)
+
+
+def fetch(year_from=2015, year_to=2026, max_works=None, probe=False, **_):
+    out, seen = [], set()
     for y in range(year_from, year_to + 1):
-        r = get(BASE + "esearch.fcgi", _p({"db": "pubmed", "term": f"Lille[Affiliation] AND {y}[dp]",
-                                           "retmax": max_per_year, "retmode": "json"}))
-        ids = r["esearchresult"]["idlist"]
+        ids = [i for i in _ids(dt.date(y, 1, 1), dt.date(y, 12, 31), probe) if i not in seen]
+        seen.update(ids)
+        if max_works and len(seen) > max_works:
+            raise RuntimeError("plafond PubMed dépassé")
         print(f"  pubmed {y}: {len(ids)} PMIDs")
         for i in range(0, len(ids), 200):
-            xml = get(BASE + "efetch.fcgi", _p({"db": "pubmed", "id": ",".join(ids[i:i + 200]), "retmode": "xml"}), raw=True)
-            for art in ET.fromstring(xml).findall("PubmedArticle"):
+            batch = ids[i:i + 200]
+            xml = get(BASE + "efetch.fcgi", _p({"db": "pubmed", "id": ",".join(batch), "retmode": "xml"}), raw=True)
+            root = ET.fromstring(xml)
+            received = {_text(x) for path in ("PubmedArticle/MedlineCitation/PMID", "PubmedBookArticle/BookDocument/PMID")
+                        for x in root.findall(path)}
+            if received != set(batch):
+                raise RuntimeError("lot EFetch incomplet")
+            for art in root.findall("PubmedArticle"):
                 w = parse_article(art)
-                if w:
+                if w and w["title"]:
                     out.append(w)
+        if probe:
+            break
     return out

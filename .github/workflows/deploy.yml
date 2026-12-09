@@ -3,53 +3,71 @@ name: Moissonnage et déploiement
 on:
   push:
     branches: [main]
-    paths: ["site/**", "ingest/**", ".github/workflows/deploy.yml"]
+    paths: ["site/**", "ingest/**", "tests/**", ".github/workflows/deploy.yml"]
   schedule:
-    - cron: "17 3 * * 1"   # lundi 03:17 UTC : rafraîchissement hebdomadaire
+    - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       ingest:
-        description: "Relancer le moissonnage complet"
+        description: "Collecte complète et publication si ATLAS_PUBLISH est activé"
         type: boolean
-        default: true
+        default: false
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
-  group: pages
+  group: atlas-${{ github.event_name == 'push' && 'tests' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.upload.outcome == 'success' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Moissonnage (sources publiques)
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ingest)
+        with:
+          python-version: "3.12"
+      - name: Tests hors réseau
+        run: |
+          python -m unittest discover -s tests
+          node --check site/app.js
+          node tests/engine.cjs
+      - name: Sondage sans écriture
+        if: github.event_name == 'workflow_dispatch' && !inputs.ingest
+        env:
+          ATLAS_MAILTO: ${{ vars.ATLAS_MAILTO }}
+        run: python -m ingest.run --probe
+      - name: Vérifier l’autorisation de publication
+        if: github.event_name == 'workflow_dispatch' && inputs.ingest && (vars.ATLAS_PUBLISH != 'true' || github.ref != 'refs/heads/main')
+        run: |
+          echo "::error::Publication désactivée ou branche différente de main"
+          exit 1
+      - name: Collecte complète
+        id: harvest
+        if: github.ref == 'refs/heads/main' && vars.ATLAS_PUBLISH == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ingest))
         env:
           ATLAS_MAILTO: ${{ vars.ATLAS_MAILTO }}
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
-        run: python -m ingest.run --sources pubmed,openalex,hal,ctgov
-      - name: Enregistrer le corpus
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ingest)
-        run: |
-          git config user.name "atlas-bot"
-          git config user.email "atlas-bot@users.noreply.github.com"
-          git add site/data/corpus.json
-          git diff --cached --quiet || git commit -m "Corpus : moissonnage $(date -u +%F)"
-          git push
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: python -m ingest.run --strict
+      - uses: actions/upload-pages-artifact@v4
+        id: upload
+        if: steps.harvest.outcome == 'success'
+        with:
+          path: site
 
   deploy:
     needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}

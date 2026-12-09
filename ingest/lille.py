@@ -7,6 +7,7 @@ Aucune donnée n'est générée : tout provient de sources publiques citées.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from collections import Counter, defaultdict
@@ -24,7 +25,7 @@ STRUCTURES = {
 
 _PAT = {
     "chu": re.compile(
-        r"chu\s*(de\s+)?lille|chru|centre hospitalier (regional )?(et )?universitaire( de)? lille|"
+        r"\bchr?u\s*(de\s+)?lille\b|\bchr?u\b(?=.{0,45}\blille\b)|centre hospitalier (regional )?(et )?universitaire( de)? lille|"
         r"lille (university )?hospital|huriez|salengro|jeanne de flandre|hopital (calmette|swynghedauw)"
     ),
     "ulille": re.compile(
@@ -60,14 +61,17 @@ def clean_aff(s: str) -> str:
 
 def lille_codes(aff: str) -> list[str]:
     n = norm(aff)
-    if "lille" not in n and "huriez" not in n and "oscar lambret" not in n and "chru" not in n:
+    if re.search(r"\b(belgium|belgique|belgie|lillehammer)\b", n):
+        return []
+    city = re.search(r"\blille\b", n)
+    if not city and not re.search(r"\b(huriez|oscar lambret|hopital (?:roger )?salengro|jeanne de flandre)\b", n):
         return []
     codes = [k for k, p in _PAT.items() if p.search(n)]
-    if "inserm" in n and "lille" in n:
+    if city and re.search(r"\binserm\b", n) and not re.search(r"\brue de lille\b", n):
         codes.append("inserm")
-    if "pasteur" in n and "lille" in n:
+    if re.search(r"\b(?:institut )?pasteur (?:de )?lille\b|\blille pasteur institute\b", n):
         codes.append("pasteur")
-    if not codes and "lille" in n:
+    if not codes and city and not re.search(r"\brue de lille\b", n):
         codes.append("other")
     return sorted(set(codes))
 
@@ -99,19 +103,16 @@ def _tokens(name: str) -> list[str]:
     return [t for t in re.split(r"[\s\-]+", norm(name).replace(".", " ").replace(",", " ")) if t]
 
 
-def key_from_last_initial(last: str, first_or_initial: str) -> str:
-    l = "".join(_tokens(last))
-    f = _tokens(first_or_initial)
-    return f"{l}|{f[0][0] if f else ''}"
-
-
-def key_variants_from_fullname(full: str) -> list[str]:
-    """'Louise Olivier' / 'Alexandre de la Taille' -> variantes (dernier token, 2 derniers, 3 derniers)."""
-    t = _tokens(full)
-    if len(t) < 2:
-        return [f"{''.join(t)}|"] if t else []
-    first = t[0][0]
-    return [f"{''.join(t[-k:])}|{first}" for k in (1, 2, 3) if len(t) - k >= 1]
+def valid_orcid(value):
+    s = re.sub(r"^https?://orcid\.org/", "", (value or "").strip(), flags=re.I).upper()
+    if not re.fullmatch(r"\d{4}-\d{4}-\d{4}-\d{3}[\dX]", s):
+        return None
+    digits = s.replace("-", "")
+    total = 0
+    for ch in digits[:-1]:
+        total = (total + int(ch)) * 2
+    check = (12 - total % 11) % 11
+    return s if digits[-1] == ("X" if check == 10 else str(check)) else None
 
 
 GENERIC_TERMS = {
@@ -135,15 +136,17 @@ ABSTRACT_MAX = 1400
 
 
 def _merge_works(works: list[dict]) -> list[dict]:
-    """Dédoublonne par DOI (sinon par titre normalisé) ; fusionne les sources."""
+    """Fusionne par DOI ou identifiant de source, jamais par préfixe de titre."""
     by: dict[str, dict] = {}
     order = {"pubmed": 0, "hal": 1, "openalex": 2, "ctgov": 3}
     for w in sorted(works, key=lambda w: order.get(w["src"], 9)):
-        k = (w.get("doi") or "").lower() or norm(w["title"])[:120]
+        doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", (w.get("doi") or "").strip().lower())
+        k = "doi:" + doi if doi and w["src"] != "ctgov" else w["id"]
         if not k:
             continue
         if k in by:
             cur = by[k]
+            cur["disciplines"] = sorted(set(cur.get("disciplines", [])) | set(w.get("disciplines", [])))
             cur["srcs"] = sorted(set(cur["srcs"]) | {w["src"]})
             if not cur.get("abstract") and w.get("abstract"):
                 cur["abstract"] = w["abstract"]
@@ -159,33 +162,17 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
     """raw_works : liste normalisée (voir sources/*.py). Retourne {works, researchers, meta}."""
     works = _merge_works(raw_works)
     res: dict[str, dict] = {}  # clé canonique -> chercheur
-    key_index: dict[str, str] = {}  # variante de clé -> clé canonique
-    orcid_index: dict[str, str] = {}
-
-    def resolve(author: dict) -> str | None:
-        orcid = (author.get("orcid") or "").replace("https://orcid.org/", "").strip() or None
-        if author.get("last"):
-            variants = [key_from_last_initial(author["last"], author.get("first", ""))]
-        else:
-            variants = key_variants_from_fullname(author.get("name", ""))
-        if not variants:
-            return None
-        if orcid and orcid in orcid_index:
-            canon = orcid_index[orcid]
-        else:
-            canon = next((key_index[v] for v in variants if v in key_index), None)
-            if canon is None:
-                canon = orcid and f"orcid:{orcid}" or variants[0]
-            if orcid:
-                orcid_index[orcid] = canon
-        for v in variants:
-            key_index.setdefault(v, canon)
-        return canon
-
     out_works = []
     for w in works:
-        rids = []
-        for a in w["authors"]:
+        rids = set()
+        # Même travail, même nom complet, un seul ORCID attesté dans les sources.
+        linked = defaultdict(set)
+        for mention in w["authors"]:
+            key = " ".join(_tokens(mention.get("name") or ""))
+            oid = valid_orcid(mention.get("orcid"))
+            if oid and len(key.split()) > 1 and len(key.split()[0]) > 1:
+                linked[key].add(oid)
+        for position, a in enumerate(w["authors"]):
             affs = [clean_aff(x) for x in a.get("affs", []) if x]
             codes, labs, depts = set(), set(), set()
             for x in affs:
@@ -198,44 +185,57 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
                     depts.update(dept_of(x))
             if not codes:
                 continue  # auteur non lillois : hors corpus
-            canon = resolve(a)
-            if not canon:
+            name = " ".join(_tokens(a.get("name") or ""))
+            if not name:
                 continue
+            orcid = valid_orcid(a.get("orcid"))
+            if not orcid and len(linked[name]) == 1 and len(w["srcs"]) > 1:
+                orcid = next(iter(linked[name]))
+            if orcid:
+                canon = "orcid:" + orcid
+            elif len(name.split()) < 2 or len(name.split()[0]) == 1 or (
+                    a.get("last") and len((a.get("first") or "").strip()) <= 1):
+                canon = f"mention:{w['id']}:{position}"
+            else:
+                canon = "name:" + name
             r = res.setdefault(
                 canon,
                 {"id": "", "name": a.get("name", ""), "orcid": None, "structures": set(), "labs": Counter(),
                  "depts": Counter(), "works": set(), "terms": Counter(), "years": []},
             )
-            if a.get("orcid"):
-                r["orcid"] = a["orcid"].replace("https://orcid.org/", "")
+            r["orcid"] = orcid
             # nom d'affichage : préférer la forme la plus longue (prénom complet)
             if len(a.get("name", "")) > len(r["name"]):
                 r["name"] = a["name"]
             r["structures"].update(codes)
+            if canon in rids:
+                continue
             r["labs"].update(labs)
             r["depts"].update(depts)
-            r["works"].add(w["ids"][0])
+            r["works"].add(w["id"])
             r["terms"].update(terms_of(w))
             if w.get("year"):
                 r["years"].append(w["year"])
-            rids.append(canon)
+            rids.add(canon)
         if rids:
             out_works.append({
-                "id": w["ids"][0], "srcs": w["srcs"], "title": w["title"],
-                "abstract": (w.get("abstract") or "")[:ABSTRACT_MAX], "year": w.get("year"),
-                "venue": w.get("venue"), "doi": w.get("doi"), "url": w.get("url"), "type": w.get("type", "article"),
+                "id": w["id"], "ids": w["ids"], "disciplines": w.get("disciplines", []), "srcs": w["srcs"], "title": EMAIL.sub("", w["title"]),
+                "abstract": EMAIL.sub("", w.get("abstract") or "")[:ABSTRACT_MAX], "year": w.get("year"),
+                "venue": EMAIL.sub("", w.get("venue") or ""), "doi": w.get("doi"), "url": w.get("url"), "type": w.get("type", "article"),
                 "kw": terms_of(w), "authors": sorted(set(rids)),
             })
 
     # ids stables et co-publications
     rid_of = {}
-    for i, (canon, r) in enumerate(sorted(res.items(), key=lambda kv: -len(kv[1]["works"]))):
-        r["id"] = r["orcid"] and f"o{r['orcid']}" or f"r{i:05d}"
+    for canon, r in res.items():
+        r["id"] = r["orcid"] and f"o{r['orcid']}" or "r" + hashlib.sha256(canon.encode()).hexdigest()[:20]
         rid_of[canon] = r["id"]
     co: dict[str, Counter] = defaultdict(Counter)
     for w in out_works:
         ids = [rid_of[c] for c in w["authors"]]
         w["authors"] = ids
+        if w["type"] == "trial":
+            continue  # Les responsables d’un essai ne sont pas des coauteurs.
         for a in ids:
             for b in ids:
                 if a != b:
@@ -251,7 +251,7 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
             "depts": [k for k, _ in r["depts"].most_common(3)],
             "n": len(r["works"]),
             "years": [min(ys), max(ys)] if ys else None,
-            "works": sorted(r["works"], key=lambda i: -year_of.get(i, 0)),
+            "works": sorted(r["works"], key=lambda i: (-year_of.get(i, 0), i)),
             "topics": r["terms"].most_common(12),
             "co": [[b, n] for b, n in co[r["id"]].most_common(8)],
         })
