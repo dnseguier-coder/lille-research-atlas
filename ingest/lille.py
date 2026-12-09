@@ -60,6 +60,15 @@ def clean_aff(s: str) -> str:
 
 
 def lille_codes(aff: str) -> list[str]:
+    """Une chaîne PubMed peut cumuler plusieurs institutions séparées par « ; » : chaque segment est jugé seul
+    (sinon « Univ. Lille ; ULB, Belgium » serait exclu à cause de « Belgium »)."""
+    segments = [x for x in re.split(r"[;|]", aff) if x.strip()]
+    if len(segments) > 1:
+        return sorted({c for x in segments for c in _lille_codes_one(x)})
+    return _lille_codes_one(aff)
+
+
+def _lille_codes_one(aff: str) -> list[str]:
     n = norm(aff)
     if re.search(r"\b(belgium|belgique|belgie|lillehammer)\b", n):
         return []

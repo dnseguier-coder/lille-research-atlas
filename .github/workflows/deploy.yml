@@ -1,6 +1,8 @@
 name: Moissonnage et déploiement
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths: ["site/**", "ingest/**", "tests/**", ".github/workflows/deploy.yml"]

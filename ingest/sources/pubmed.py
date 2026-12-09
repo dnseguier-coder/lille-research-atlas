@@ -2,6 +2,7 @@
 Découpage par année pour passer sous la limite de 10 000 résultats d'esearch."""
 import datetime as dt
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from ..netget import get
@@ -36,6 +37,9 @@ def parse_article(art) -> dict | None:
         if y.isdigit():
             year = int(y)
             break
+    if year is None:  # « 2025 Jan-Feb » : seule MedlineDate est renseignée
+        m = re.search(r"\b(19|20)\d{2}\b", _text(a.find("Journal/JournalIssue/PubDate/MedlineDate")))
+        year = int(m.group(0)) if m else None
     doi = ""
     for i in art.findall("PubmedData/ArticleIdList/ArticleId"):
         if i.get("IdType") == "doi":

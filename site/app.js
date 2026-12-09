@@ -342,6 +342,7 @@
     $$('[data-i18n]').forEach((e) => (e.textContent = T(e.dataset.i18n)));
     $$('[data-i18n-ph]').forEach((e) => (e.placeholder = T(e.dataset.i18nPh)));
     $('#lang').textContent = S.lang === 'fr' ? 'EN' : 'FR';
+    $('#lang').setAttribute('aria-label', S.lang === 'fr' ? 'EN, passer en anglais' : 'FR, switch to French');
     const m = S.corpus.meta;
     ui.labels();
     $('#corpusinfo').textContent = T('corpus', m) + (m.built ? ` · ${T('built')} ${m.built.slice(0, 10)}` : '');
