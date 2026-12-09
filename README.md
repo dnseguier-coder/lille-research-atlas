@@ -1,11 +1,11 @@
 # Lille Research Atlas (alpha)
 
-Moteur de recherche et carte de la recherche biomédicale lilloise, construit **exclusivement sur des sources publiques circonscrites** : trouver la bonne personne par requête en langage naturel, avec justification sourcée ; en sous-produit, tendances et signaux faibles. Idée : Xavier Biardeau. Interface FR/EN.
+Moteur de recherche et carte de la recherche lilloise, toutes disciplines, construit **exclusivement sur des sources publiques circonscrites** : trouver la bonne personne par requête en langage naturel, avec justification sourcée ; en sous-produit, tendances et signaux faibles. Idée : Xavier Biardeau. Interface FR/EN.
 
 ## Principes
 
 - **Aucune donnée générée.** Chaque résultat renvoie à une publication, un essai ou un projet vérifiable. Hors corpus, le moteur répond « non trouvé ».
-- **Périmètre :** santé/biomédical ; affiliations CHU de Lille, Université de Lille, Inserm (Lille), Institut Pasteur de Lille, Centre Oscar Lambret (+ « Lille (autre) », signalé, désactivable avec `--strict`).
+- **Périmètre :** toutes disciplines, domaine affiché quand disponible (OpenAlex, HAL), essais identifiés séparément ; affiliations CHU de Lille, Université de Lille, Inserm (Lille), Institut Pasteur de Lille, Centre Oscar Lambret (+ « Lille (autre) », signalé, désactivable avec `--strict`).
 - **Deux couches séparées :** *publique* (sources, vérifiable) et *déclarée* (versée par le chercheur identifié par ORCID : mots-clés, méthodes, plateformes, besoins, projets, documents), toujours étiquetée « déclaré ».
 - **Pas de donnée personnelle hors sources publiques** ; adresses e-mail des affiliations supprimées à l'ingestion.
 
@@ -15,7 +15,7 @@ Moteur de recherche et carte de la recherche biomédicale lilloise, construit **
 |---|---|
 | Moteur (BM25 par concepts, expansion FR→EN, agrégation par chercheur, seuil « non trouvé ») | testé sur échantillon réel |
 | Site FR/EN : recherche, fiche chercheur, carte, tendances, besoins, profil déclaré, évaluation | testé en navigateur |
-| Ingestion PubMed, OpenAlex, HAL, ClinicalTrials.gov | **écrite, non exécutée en réseau** (bloqué depuis l'environnement de développement) : premier run à vérifier |
+| Ingestion PubMed, OpenAlex, HAL, ClinicalTrials.gov | petites pages contrôlées, collecte exhaustive à valider |
 | theses.fr, Pépite, ANR, CORDIS, brevets, annuaires de labos | non implémenté (`ingest/sources/todo.py`) |
 | Connexion ORCID | **simulée** (format + clé de contrôle). OAuth réel = étape suivante |
 | Données déclarées | stockées dans le navigateur ; partage par export/import JSON |
@@ -25,12 +25,12 @@ Le corpus fourni (`site/data/corpus.json`) est un **jeu de démonstration** : 15
 
 ## Mise en route
 
-1. **GitHub Pages :** Settings → Pages → Source : *GitHub Actions*.
-2. **Optionnel :** variable de dépôt `ATLAS_MAILTO` (votre e-mail, politesse envers les API), secret `NCBI_API_KEY` (débit PubMed).
-3. **Premier moissonnage :** onglet Actions → « Moissonnage et déploiement » → *Run workflow* (ingest coché). Le workflow commit `site/data/corpus.json` puis déploie. Ensuite : rafraîchissement chaque lundi.
-4. Si une source échoue (format d'API différent de celui attendu, notamment **HAL**), le run continue avec les autres et `meta.sources` du corpus l'indique ; corrigez le module concerné dans `ingest/sources/`.
-
-En local : `python -m ingest.run` puis `cd site && python -m http.server` (ne pas ouvrir en `file://`).
+1. Lancer `python -m unittest discover -s tests` puis `node tests/engine.cjs`. Python 3.12+ et Node 22+.
+2. Essayer `python -m ingest.run --probe --from 2025 --to 2025` (cinq notices maximum par source, aucun fichier écrit). Dans Actions, lancer manuellement en laissant **ingest** décoché. Un sondage valide les formats, il ne mesure pas la couverture.
+3. Pour une collecte privée, travailler dans une copie locale, renseigner `OPENALEX_API_KEY` (indispensable pour le curseur), `ATLAS_MAILTO` et éventuellement `NCBI_API_KEY` dans l’environnement. Tester d’abord `python -m ingest.run --strict --from 2025 --to 2025`. Le fichier local de démonstration est remplacé seulement après succès. Ne pas le pousser. Un dépassement de `--max-works` bloque l’écriture. Les années portent sur la publication ou sur le début des essais.
+4. Lancer `python -m http.server --bind 127.0.0.1 --directory site`. Vérifier des attributions par source, les volumes, les homonymes, le poids et les requêtes. Les essais ne renseignent que les responsables globaux avec affiliation locale reconnue. Les domaines HAL sont issus du [référentiel HAL](https://api.archives-ouvertes.fr/ref/domain/?q=*:*&fq=level_i:0).
+5. Avant toute ouverture, documenter responsable, finalités, base légale et mise en balance, information des personnes, droits et exclusions durables, conservation, hébergement, transferts et droits de diffusion des résumés. Ne saisir aucune donnée patient ni document confidentiel. Le stockage local et les exports ne sont pas confidentiels.
+6. **Publication désactivée par défaut.** Après validation, choisir GitHub Actions comme source Pages, renseigner les secrets ci-dessus et la variable `ATLAS_MAILTO`. Activer `ATLAS_PUBLISH=true` autorise à la fois la collecte et publication du lundi et le lancement manuel coché sur main. Un push sur main ne fait que tester. Le site est déployé depuis un artefact, sans commit du corpus. Une erreur laisse la version en ligne inchangée.
 
 ## Protocole d'évaluation (critère de réussite)
 
@@ -39,12 +39,12 @@ Onglet **Évaluation** : 10 requêtes de neuro-urologie (`site/data/queries.json
 ## Limites connues
 
 - La recherche repose sur les publications : elle trouve des **sujets**, pas des **rôles** (« biostatisticien » remontera les auteurs d'études multicentriques, pas les biostatisticiens). C'est la couche déclarée qui doit porter les compétences.
-- Dédoublonnage des auteurs : ORCID si présent, sinon nom + initiale. Risque d'homonymes ; noms composés fragiles.
+- Identités séparées par ORCID valide, sinon nom complet normalisé ou mention isolée pour les initiales. Risque de fiches scindées et d’homonymes parfaits. Les ORCID HAL non reliés sont ignorés.
 - Pas d'authentification réelle : ne pas considérer les profils déclarés comme vérifiés.
 
 ## Feuille de route
 
-1. Vérifier le premier moissonnage, corriger les sources, ajouter theses.fr / Pépite / ANR / CORDIS / brevets.
+1. Vérifier la première collecte complète, corriger les sources, ajouter theses.fr / Pépite / ANR / CORDIS / brevets.
 2. Embeddings (modèle multilingue) précalculés dans Actions, recherche hybride dans le navigateur.
 3. ORCID OAuth + base partagée pour la couche déclarée (besoins, profils) ; cadrage RGPD avant ouverture.
 4. Synthèse rédigée bornée au corpus, avec citations obligatoires.

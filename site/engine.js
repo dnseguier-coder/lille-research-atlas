@@ -14,9 +14,9 @@
   const FR_EN = {
     vessie: ['bladder'], neurogene: ['neurogenic'], neurogenes: ['neurogenic'], neurogenique: ['neurogenic'],
     hyperactive: ['overactive'], hyperactivite: ['overactivity', 'overactive'], sacree: ['sacral'], sacre: ['sacral'],
-    toxine: ['toxin', 'botulinum'], botulique: ['botulinum'], botulinique: ['botulinum'], posterieur: ['posterior'],
+    toxine: ['toxin'], botulique: ['botulinum'], botulinique: ['botulinum'], posterieur: ['posterior'],
     tibial: ['tibial'], nerf: ['nerve'], moelle: ['spinal', 'cord'], medullaire: ['spinal', 'cord'], epiniere: ['spinal'],
-    lesion: ['injury', 'lesion'], lesions: ['injury'], sclerose: ['sclerosis'], plaques: ['multiple'],
+    lesion: ['injury', 'lesion'], lesions: ['injury'], sclerose: ['sclerosis'], plaques: [], vesico: ['bladder'], sphincterienne: ['sphincter'], intradetrusoriennes: ['intradetrusor'],
     avc: ['stroke'], urodynamique: ['urodynamic', 'urodynamics'], urodynamiques: ['urodynamic'],
     sondage: ['catheterization', 'catheter'], sondages: ['catheterization'], infection: ['infection'],
     infections: ['infection'], urinaire: ['urinary'], urinaires: ['urinary'], recidivante: ['recurrent'],
@@ -59,7 +59,9 @@
   }
 
   function rawWords(s) { return norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1); }
-  function tokens(s) { return rawWords(s).filter((w) => !STOP.has(w)).map(stem); }
+  function phrases(s) { return norm(s).replace(/\bsclerose en plaques\b/g, 'multiple sclerosis')
+    .replace(/\btoxine botuli(?:que|nique)\b/g, 'botulinum toxin'); }
+  function tokens(s) { return rawWords(phrases(s)).filter((w) => !STOP.has(w)).map(stem); }
 
   // ------------------------------------------------------------ index
   function buildIndex(works, extraDocs) {
@@ -87,10 +89,10 @@
   function queryGroups(q) {
     const groups = [];
     const seen = new Set();
-    rawWords(q).forEach((w) => {
+    rawWords(phrases(q)).forEach((w) => {
       if (STOP.has(w)) return;
       const members = new Set([stem(w)]);
-      (FR_EN[w] || []).forEach((e) => members.add(stem(norm(e))));
+      (Object.hasOwn(FR_EN, w) ? FR_EN[w] : []).forEach((e) => members.add(stem(norm(e))));
       const key = [...members].sort().join('|');
       if (seen.has(key)) return;
       seen.add(key);
@@ -125,17 +127,18 @@
     opt = opt || {};
     const groups = queryGroups(query);
     if (!groups.length) return { groups, results: [], notFound: false, empty: true };
-    const need = groups.length === 1 ? 1 : Math.max(0.5, 0.5);
+    const need = Math.ceil(2 * groups.length / 3);
+    if (groups.length > 32) return { groups, results: [], tooLong: true, notFound: false };
     const scored = [];
     idx.docs.forEach((d) => {
       let s = 0, cov = 0;
-      const matched = new Set();
+      const matched = new Set(), used = new Set();
       groups.forEach((g) => {
         let best = 0, bt = null;
-        g.forEach((t) => { const v = bm25(idx, d, t); if (v > best) { best = v; bt = t; } });
-        if (best > 0) { s += best; cov += 1; g.forEach((t) => d.tf.has(t) && matched.add(t)); }
+        g.forEach((t) => { const v = used.has(t) ? 0 : bm25(idx, d, t); if (v > best) { best = v; bt = t; } });
+        if (best > 0) { used.add(bt); s += best; cov += 1; g.forEach((t) => d.tf.has(t) && matched.add(t)); }
       });
-      if (!cov) return;
+      if (cov < need) return;
       cov /= groups.length;
       const rec = d.year ? Math.max(0.9, Math.min(1.4, 1 + 0.03 * (d.year - 2015))) : 1;
       scored.push({ d, score: s * (0.4 + 0.6 * cov) * rec, cov, matched });
@@ -150,20 +153,24 @@
     byR.forEach((list, rid) => {
       list.sort((a, b) => b.score - a.score);
       const best = list[0].cov;
-      if (best < need) return;
       const top = list.slice(0, 3);
       const score = top.reduce((a, x, i) => a + x.score * [1, 0.5, 0.25][i], 0);
-      const union = new Set();
-      list.forEach((x) => groups.forEach((g, gi) => g.some((t) => x.d.tf.has(t)) && union.add(gi)));
-      results.push({
-        rid, score, coverage: best, unionCoverage: union.size / groups.length, nDocs: list.length,
-        evidence: top.map((x) => ({ doc: x.d, score: x.score, matched: x.matched, snippet: snippet(x.d, x.matched) })),
-      });
+      results.push({ rid, score, coverage: best, nDocs: list.length, top });
     });
     results.sort((a, b) => b.score - a.score);
+    const total = results.length;
+    if (opt.limit) results.length = Math.min(total, opt.limit);
     const max = results.length ? results[0].score : 1;
-    results.forEach((r) => (r.rel = Math.round((100 * r.score) / max)));
-    return { groups, results, notFound: results.length === 0, empty: false };
+    const snippets = new Map();
+    results.forEach((r) => {
+      r.rel = Math.round((100 * r.score) / max);
+      r.evidence = r.top.map((x) => {
+        if (!snippets.has(x.d)) snippets.set(x.d, snippet(x.d, x.matched));
+        return { doc: x.d, score: x.score, matched: x.matched, snippet: snippets.get(x.d) };
+      });
+      delete r.top;
+    });
+    return { groups, results, total, notFound: results.length === 0, empty: false };
   }
 
   // ------------------------------------------------------------ tendances
@@ -171,7 +178,7 @@
     o = o || {};
     const minRecent = o.minRecent || 2, minRes = o.minResearchers || 2;
     const ys = corpus.works.map((w) => w.year).filter(Boolean);
-    const Y = o.year || Math.max.apply(null, ys);
+    const Y = o.year || ys.reduce((max, y) => Math.max(max, y), 0);
     const T = new Map();
     corpus.works.forEach((w) => {
       if (!w.year) return;

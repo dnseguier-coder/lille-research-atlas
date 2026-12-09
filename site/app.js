@@ -14,15 +14,15 @@
       h_search: 'Qui, à Lille, travaille sur…', ph_q: 'ex. neuromodulation sacrée, vessie hyperactive', go: 'Chercher',
       h_map: 'Carte des collaborations', p_map: 'Co-publications entre chercheurs lillois du corpus. Taille : nombre de travaux. Couleur : structure.',
       h_trends: 'Tendances et signaux faibles', p_trends: 'Thèmes dont la fréquence récente (3 dernières années) dépasse nettement celle des 3 années précédentes. Un fort rapport avec un faible volume est un signal faible, pas une conclusion : il demande un corpus complet pour être lu.',
-      h_needs: 'Besoins de partenaires', p_needs: 'Annonces déposées par les chercheurs validés (« je cherche… »). Alpha : stockées dans ce navigateur ; échange possible par export/import de profil.',
+      h_needs: 'Besoins de partenaires', p_needs: 'Annonces déposées par les profils non vérifiés (« je cherche… »). Alpha : stockées dans ce navigateur ; échange possible par export/import de profil.',
       h_profile: 'Mon profil', h_eval: 'Évaluation de l\'alpha', p_eval: 'Dix requêtes de test. Pour chacune, jugez si les personnes remontées sont pertinentes. La dernière requête est un témoin hors périmètre : le bon résultat est « non trouvé ».',
-      foot: 'Sources publiques uniquement · aucune donnée générée · la couche « déclaré » est distincte et étiquetée.',
+      foot: 'Toutes disciplines · affiliations historiques · profils déclarés non vérifiés.',
       seed: 'Jeu de démonstration : 15 articles PubMed de neuro-urologie à Lille. Le corpus complet arrive avec le premier moissonnage (GitHub Actions).',
       corpus: (m) => `Corpus : ${m.n_works} travaux · ${m.n_researchers} chercheurs`,
       built: 'construit le', results: (n, g) => `${n} chercheur${n > 1 ? 's' : ''} · concepts : ${g}`,
-      relevance: 'pertinence', works_n: (n) => `${n} travail${n > 1 ? 'x' : ''} lié${n > 1 ? 's' : ''}`,
+      relevance: 'du meilleur score', works_n: (n) => `${n} travail${n > 1 ? 'x' : ''} lié${n > 1 ? 's' : ''}`,
       notfound_t: 'Non trouvé dans le corpus', notfound_p: 'Aucun chercheur lillois du corpus ne couvre cette requête. Le moteur ne répond jamais hors des sources circonscrites. Reformulez, ou déposez un besoin pour que les chercheurs concernés se signalent.',
-      post_need: 'Déposer un besoin', declared: 'déclaré', declared_note: 'Déclaré par le chercheur, non vérifié sur les sources publiques',
+      post_need: 'Déposer un besoin', declared: 'déclaré', declared_note: 'Déclaration locale, identité et contenu non vérifiés',
       expertise_decl: 'Expertise déclarée', all: 'Toutes structures', works: 'Travaux', coauthors: 'Co-auteurs', topics: 'Thèmes', open_orcid: 'Profil ORCID',
       years: 'Années', structures: 'Structures', labs: 'Unités', depts: 'Services',
       login_t: 'Connexion par ORCID', login_p: 'Alpha : connexion simulée (format et clé de contrôle de l\'iD vérifiés, pas d\'authentification OAuth). La vraie connexion ORCID est l\'étape suivante.',
@@ -45,15 +45,15 @@
       h_search: 'Who in Lille works on…', ph_q: 'e.g. sacral neuromodulation, overactive bladder', go: 'Search',
       h_map: 'Collaboration map', p_map: 'Co-publications between Lille researchers in the corpus. Size: number of works. Colour: structure.',
       h_trends: 'Trends and weak signals', p_trends: 'Topics whose recent frequency (last 3 years) clearly exceeds the previous 3 years. A high ratio at low volume is a weak signal, not a conclusion: it needs the full corpus to be read.',
-      h_needs: 'Partner needs', p_needs: 'Posts by validated researchers ("I am looking for…"). Alpha: stored in this browser; share via profile export/import.',
+      h_needs: 'Partner needs', p_needs: 'Posts by unverified profiles ("I am looking for…"). Alpha: stored in this browser; share via profile export/import.',
       h_profile: 'My profile', h_eval: 'Alpha evaluation', p_eval: 'Ten test queries. For each, judge whether the people returned are relevant. The last query is an out-of-scope control: the right result is "not found".',
-      foot: 'Public sources only · no generated data · the "declared" layer is separate and labelled.',
+      foot: 'All fields · historical affiliations · unverified self-reports.',
       seed: 'Demo set: 15 PubMed neuro-urology articles from Lille. The full corpus arrives with the first harvest (GitHub Actions).',
       corpus: (m) => `Corpus: ${m.n_works} works · ${m.n_researchers} researchers`,
       built: 'built', results: (n, g) => `${n} researcher${n > 1 ? 's' : ''} · concepts: ${g}`,
-      relevance: 'relevance', works_n: (n) => `${n} related work${n > 1 ? 's' : ''}`,
+      relevance: 'of highest score', works_n: (n) => `${n} related work${n > 1 ? 's' : ''}`,
       notfound_t: 'Not found in the corpus', notfound_p: 'No Lille researcher in the corpus covers this query. The engine never answers outside the bounded sources. Rephrase, or post a need so that relevant researchers can come forward.',
-      post_need: 'Post a need', declared: 'declared', declared_note: 'Declared by the researcher, not verified against public sources',
+      post_need: 'Post a need', declared: 'declared', declared_note: 'Local entry, identity and content unverified',
       expertise_decl: 'Declared expertise', all: 'All structures', works: 'Works', coauthors: 'Co-authors', topics: 'Topics', open_orcid: 'ORCID profile',
       years: 'Years', structures: 'Structures', labs: 'Units', depts: 'Departments',
       login_t: 'Sign in with ORCID', login_p: 'Alpha: simulated sign-in (iD format and checksum verified, no OAuth authentication). Real ORCID sign-in is the next step.',
@@ -76,7 +76,7 @@
   // ------------------------------------------------------------------ état
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('atlas.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('atlas.' + k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } },
+    set(k, v) { try { localStorage.setItem('atlas.' + k, JSON.stringify(v)); return true; } catch (e) { alert(S.lang === 'fr' ? 'Enregistrement local impossible.' : 'Local save failed.'); return false; } },
   };
   const S = {
     lang: LS.get('lang', (navigator.language || 'fr').startsWith('en') ? 'en' : 'fr'),
@@ -94,6 +94,7 @@
 
   function rebuild() {
     S.R = new Map(S.corpus.researchers.map((r) => [r.id, r]));
+    if (!S.idx) S.idx = A.buildIndex(S.corpus.works);
     const docs = [];
     Object.values(S.profiles).forEach((p) => {
       const rid = ridOf(p.orcid);
@@ -105,7 +106,7 @@
       (p.projects || []).forEach((x, i) => docs.push({ ...base, id: `decl:${p.orcid}:p${i}`, title: clip(x.title, 200), kw: [], abstract: clip(x.text, 4000), kind: 'project' }));
       (p.docs || []).forEach((x, i) => docs.push({ ...base, id: `decl:${p.orcid}:d${i}`, title: clip(x.title, 200), kw: [], abstract: clip(x.text, 20000), kind: 'doc' }));
     });
-    S.idx = A.buildIndex(S.corpus.works.map((w) => ({ ...w })), docs);
+    S.declaredIdx = A.buildIndex([], docs);
   }
 
   // ------------------------------------------------------------------ rendu commun
@@ -113,9 +114,20 @@
   const labChips = (r) => [...(r.labs || []), ...(r.depts || [])].map((l) => `<span class="chip lab">${esc(l)}</span>`).join('');
   const docLink = (d) => {
     const u = d.url || (d.doi ? 'https://doi.org/' + d.doi : '');
-    return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(d.title)}</a>` : esc(d.title);
+    try {
+      const url = new URL(u);
+      if (!/(^|\.)(doi\.org|ncbi\.nlm\.nih\.gov|openalex\.org|clinicaltrials\.gov|hal\.science|archives-ouvertes\.fr)$/i.test(url.hostname)) return esc(d.title);
+      if (url.protocol !== 'https:' || url.username || url.password) return esc(d.title);
+      return `<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">${esc(d.title)}</a>`;
+    } catch { return esc(d.title); }
   };
-  const srcBadges = (d) => (d.srcs || []).map((s) => `<span class="badge">${esc(s === 'declared' ? T('declared') : s)}</span>`).join('');
+  function srcBadges(d) {
+    const labels = (d.srcs || []).map(s => s === 'declared' ? T('declared') : s);
+    if (d.type === 'trial') labels.push(S.lang === 'fr' ? 'Responsable de l’essai, rôle local non établi' : 'Study official, local role unconfirmed');
+    if (!d.declared) labels.push(...(d.disciplines?.length ? d.disciplines :
+      [S.lang === 'fr' ? 'Discipline non renseignée' : 'Discipline unspecified']));
+    return labels.map(s => `<span class="badge">${esc(s)}</span>`).join('');
+  }
 
   function evHtml(e) {
     const d = e.doc;
@@ -143,20 +155,23 @@
     q = (q || '').trim();
     S.lastQuery = q;
     $('#q').value = q;
-    if (push) location.hash = '#/search/' + encodeURIComponent(q);
+    if (push) history.pushState(null, '', '#/search/' + encodeURIComponent(q));
     const out = $('#results');
     if (!q) { out.innerHTML = ''; return; }
     const filter = S.filterStruct ? (rid) => { const r = S.R.get(rid); return r && r.structures.includes(S.filterStruct); } : null;
-    const r = A.search(S.idx, q, { filter });
+    const r = A.search(S.idx, q, { filter, limit: 20 });
+    if (r.tooLong) { out.textContent = S.lang === 'fr' ? 'Requête trop longue (32 concepts maximum).' : 'Query too long (32 concepts maximum).'; return; }
     if (r.empty) { out.innerHTML = ''; return; }
+    const declared = A.search(S.declaredIdx, q, { filter, limit: 20 }).results;
+    const extra = declared.length ? `<h3>${esc(T('declared_note'))}</h3>` + declared.map(resultCard).join('') : '';
     if (r.notFound) {
       out.innerHTML = `<div class="nf"><h3>${esc(T('notfound_t'))}</h3><p class="muted">${esc(T('notfound_p'))}</p>
-        <button class="ghost" id="postneed">${esc(T('post_need'))}</button></div>`;
+        <button class="ghost" id="postneed">${esc(T('post_need'))}</button></div>` + extra;
       $('#postneed').onclick = () => { location.hash = '#/needs'; };
       return;
     }
     const shown = r.results.slice(0, 20);
-    out.innerHTML = `<div class="meta">${esc(T('results', r.results.length, r.groups.map((g) => g[g.length > 1 ? 1 : 0]).join(' + ')))}</div>` + shown.map(resultCard).join('');
+    out.innerHTML = `<div class="meta">${esc(T('results', r.total, r.groups.map((g) => g[g.length > 1 ? 1 : 0]).join(' + ')))}</div>` + shown.map(resultCard).join('') + extra;
   }
 
   function renderSearchChrome() {
@@ -171,16 +186,16 @@
   function openDrawer(rid) {
     const r = S.R.get(rid);
     if (!r) return;
-    const wmap = new Map(S.corpus.works.map((w) => [w.id, w]));
+    const wmap = S.wmap ||= new Map(S.corpus.works.map((w) => [w.id, w]));
     const works = (r.works || []).slice(0, 40).map((id) => wmap.get(id)).filter(Boolean);
     const co = (r.co || []).map(([id, n]) => { const c = S.R.get(id); return c ? `<li><a href="#" data-rid="${esc(id)}">${esc(c.name)}</a> <span class="muted small">· ${n}</span></li>` : ''; }).join('');
     const p = S.profiles[r.orcid];
-    const decl = p ? `<h2>${esc(T('expertise_decl'))}</h2><p class="small muted">${esc(T('declared_note'))}</p>
+    const decl = p && p.visible !== false ? `<h2>${esc(T('expertise_decl'))}</h2><p class="small muted">${esc(T('declared_note'))}</p>
       <div class="chips">${[...list(p.kw), ...list(p.methods), ...list(p.platforms)].map((k) => `<span class="chip decl">${esc(k)}</span>`).join('')}</div>
       ${(p.projects || []).map((x) => `<p><strong>${esc(x.title)}</strong><br><span class="small">${esc(clip(x.text, 400))}</span></p>`).join('')}` : '';
     $('#dbody').innerHTML = `<h2>${esc(r.name)}</h2>
       <div class="chips" style="margin-top:0">${structChips(r)}${labChips(r)}</div>
-      <p class="small muted">${r.years ? esc(T('years')) + ' ' + r.years[0] + '–' + r.years[1] + ' · ' : ''}${esc(T('works_n', r.n || 0))}
+      <p class="small muted">${r.years ? esc(T('years')) + ' ' + esc(r.years[0]) + '–' + esc(r.years[1]) + ' · ' : ''}${esc(T('works_n', r.n || 0))}
       ${r.orcid ? ` · <a href="https://orcid.org/${esc(r.orcid)}" target="_blank" rel="noopener">${esc(T('open_orcid'))}</a>` : ''}</p>
       ${decl}
       ${(r.topics || []).length ? `<h2>${esc(T('topics'))}</h2><div class="chips">${r.topics.map(([t, n]) => `<button class="chip" data-q="${esc(t)}">${esc(t)} · ${n}</button>`).join('')}</div>` : ''}
@@ -224,7 +239,7 @@
   // ------------------------------------------------------------------ besoins
   function renderNeeds() {
     const all = [];
-    Object.values(S.profiles).forEach((p) => (p.needs || []).forEach((n, i) => all.push({ p, n, i })));
+    Object.values(S.profiles).filter((p) => p.visible !== false || p.orcid === S.session?.orcid).forEach((p) => (p.needs || []).forEach((n, i) => all.push({ p, n, i })));
     all.sort((a, b) => (b.n.at || '').localeCompare(a.n.at || ''));
     const mine = S.session && S.session.orcid;
     $('#needs').innerHTML = (mine ? '' : `<div class="note">${esc(T('login_p'))} → <a href="#/profile">${esc(T('nav_profile'))}</a></div>`) +
@@ -236,7 +251,7 @@
   }
 
   // ------------------------------------------------------------------ profil
-  const saveProfiles = () => { LS.set('profiles', S.profiles); rebuild(); renderWho(); };
+  const saveProfiles = () => { const saved = LS.set('profiles', S.profiles); rebuild(); renderWho(); return saved; };
   function renderWho() {
     const s = S.session;
     const p = s && S.profiles[s.orcid];
@@ -282,12 +297,12 @@
       <div class="note">${esc(T('local_note'))}</div>`;
     $('#psave').onclick = () => {
       Object.assign(p, { name: clip($('#pname').value, 80), kw: list($('#pkw').value), methods: list($('#pme').value), platforms: list($('#ppl').value), visible: $('#pvis').checked });
-      saveProfiles(); $('#pok').textContent = T('saved');
+      $('#pok').textContent = saveProfiles() ? T('saved') : '';
     };
     $('#pneedb').onclick = () => { const t = clip($('#pneed').value, 600).trim(); if (!t) return; (p.needs = p.needs || []).push({ text: t, at: new Date().toISOString() }); saveProfiles(); renderProfile(); };
     $('#pprojb').onclick = () => { const t = clip($('#pt').value, 200).trim(); if (!t) return; (p.projects = p.projects || []).push({ title: t, text: clip($('#ptx').value, 4000) }); saveProfiles(); renderProfile(); };
     $('#pdocb').onclick = () => { const t = clip($('#dt').value, 200).trim() || 'Document'; const x = clip($('#dtx').value, 20000); if (!x.trim()) return; (p.docs = p.docs || []).push({ title: t, text: x }); saveProfiles(); renderProfile(); };
-    $('#dfile').onchange = (e) => { const fl = e.target.files[0]; if (!fl) return; const fr = new FileReader(); fr.onload = () => { $('#dtx').value = String(fr.result).slice(0, 20000); if (!$('#dt').value) $('#dt').value = fl.name; }; fr.readAsText(fl); };
+    $('#dfile').onchange = (e) => { const fl = e.target.files[0]; if (!fl) return; if (fl.size > 2000000) return alert(T('bad_import')); const fr = new FileReader(); fr.onload = () => { $('#dtx').value = String(fr.result).slice(0, 20000); if (!$('#dt').value) $('#dt').value = fl.name; }; fr.readAsText(fl); };
     $$('[data-delp]').forEach((b) => (b.onclick = () => { p.projects.splice(+b.dataset.delp, 1); saveProfiles(); renderProfile(); }));
     $$('[data-deld]').forEach((b) => (b.onclick = () => { p.docs.splice(+b.dataset.deld, 1); saveProfiles(); renderProfile(); }));
     $('#logout').onclick = () => { S.session = null; LS.set('session', null); renderWho(); renderProfile(); };
@@ -299,18 +314,37 @@
   }
   function importProfile(e) {
     const fl = e.target.files[0]; if (!fl) return;
+    if (fl.size > 2000000) return alert(T('bad_import'));
     const fr = new FileReader();
+    fr.onerror = () => alert(T('bad_import'));
     fr.onload = () => {
       try {
-        const x = JSON.parse(fr.result).profile;
+        const data = JSON.parse(fr.result), x = data.profile;
+        if (data.atlas !== 1 || !x || typeof x.orcid !== 'string' ||
+            (x.visible !== undefined && typeof x.visible !== 'boolean') ||
+            (x.name !== undefined && typeof x.name !== 'string')) throw new Error('schema');
+        for (const field of ['kw', 'methods', 'platforms', 'needs', 'projects', 'docs']) {
+          const values = x[field] ?? [];
+          const tags = ['kw', 'methods', 'platforms'].includes(field);
+          if (!Array.isArray(values) || values.length > (tags ? 30 : 20) ||
+              values.some(v => tags ? typeof v !== 'string' :
+                !v || typeof v.text !== 'string' || typeof v[field === 'needs' ? 'at' : 'title'] !== 'string'))
+            throw new Error('schema');
+        }
         const id = A.orcidValid(x.orcid); if (!id) throw new Error('orcid');
+        const before = S.profiles[id];
+        if (before && !confirm(S.lang === 'fr' ? 'Remplacer ce profil local ?' : 'Replace this local profile?')) return;
         S.profiles[id] = {
           orcid: id, name: clip(x.name, 80), kw: list(x.kw), methods: list(x.methods), platforms: list(x.platforms), visible: x.visible !== false,
           needs: (x.needs || []).slice(0, 20).map((n) => ({ text: clip(n.text, 600), at: clip(n.at, 30) })),
           projects: (x.projects || []).slice(0, 20).map((n) => ({ title: clip(n.title, 200), text: clip(n.text, 4000) })),
           docs: (x.docs || []).slice(0, 20).map((n) => ({ title: clip(n.title, 200), text: clip(n.text, 20000) })),
         };
-        saveProfiles(); alert(T('imported')); renderProfile();
+        if (!saveProfiles()) {
+          if (before) S.profiles[id] = before; else delete S.profiles[id];
+          rebuild(); renderWho(); return;
+        }
+        alert(T('imported')); renderProfile();
       } catch (err) { alert(T('bad_import')); }
     };
     fr.readAsText(fl);
@@ -320,11 +354,11 @@
   function renderEval() {
     const qs = S.queries.queries;
     const rk = S.rater || '';
-    const rt = (S.ratings[rk] = S.ratings[rk] || {});
+    const rt = Object.hasOwn(S.ratings, rk) ? S.ratings[rk] : (S.ratings = { ...S.ratings, [rk]: {} })[rk];
     let up = 0, down = 0;
     const blocks = qs.map((q) => {
       const text = q[S.lang];
-      const r = A.search(S.idx, text);
+      const r = A.search(S.idx, text, { limit: 5 });
       const top = r.results.slice(0, 5);
       if (q.control) {
         return `<div class="card"><h3>${esc(T('control'))} · ${esc(text)}</h3><p class="${r.notFound ? 'pass' : 'fail'}">${esc(r.notFound ? T('pass') : T('fail'))}</p></div>`;
@@ -364,7 +398,12 @@
     $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
     $$('#nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#/' + v));
     closeDrawer();
-    if (v === 'search') { renderSearchChrome(); runSearch(decodeURIComponent(rest.join('/') || '')); }
+    if (v === 'search') {
+      renderSearchChrome();
+      let q = '';
+      try { q = decodeURIComponent(rest.join('/')); } catch { /* fragment mal formé */ }
+      runSearch(q);
+    }
     if (v === 'map') renderMap();
     if (v === 'trends') renderTrends();
     if (v === 'needs') renderNeeds();
@@ -390,7 +429,7 @@
       const rate = t.closest('.rate button');
       if (rate) {
         const box = rate.parentElement, rk = S.rater || '';
-        const rt = (S.ratings[rk] = S.ratings[rk] || {}); const q = (rt[box.dataset.q] = rt[box.dataset.q] || {});
+        const rt = S.ratings[rk]; const q = (rt[box.dataset.q] = rt[box.dataset.q] || {});
         const val = rate.classList.contains('up') ? 1 : -1;
         q[box.dataset.r] = q[box.dataset.r] === val ? 0 : val;
         LS.set('ratings', S.ratings); renderEval(); return;
