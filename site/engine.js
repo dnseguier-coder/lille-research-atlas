@@ -7,12 +7,19 @@
   const STOP = new Set(('qui travaille travaillent sur les des de la le du un une et ou en dans pour chez avec par au aux est sont ' +
     'who works work on the of in for and with to a an or by at is are expert experts chercheur chercheurs researcher researchers ' +
     'equipe team personne specialiste cherche besoin recherche trouver find looking collaborer collaboration ' +
-    'etude cas sur ses son sa leur lors entre apres avant plus moins tres comme que quoi dont ce cet cette ces ' +
+    'qu quels quelles quel quelle personnes lille etude cas sur ses son sa leur lors entre apres avant plus moins tres comme que quoi dont ce cet cette ces ' +
     'pouvant peut peuvent avoir etre faire fait ayant using use used based').split(' '));
 
   // Dictionnaire FR -> EN (formes normalisées sans accents). Extensible : une ligne = un concept.
   const FR_EN = {
-    vessie: ['bladder'], neurogene: ['neurogenic'], neurogenes: ['neurogenic'], neurogenique: ['neurogenic'],
+    climat: ['climate'], climatique: ['climate'], environnement: ['environment', 'environmental'],
+    energie: ['energy'], energies: ['energy'], donnees: ['data'], materiaux: ['materials'],
+    eau: ['water'], chimie: ['chemistry'], physique: ['physics'], droit: ['law'], travail: ['labor', 'labour'],
+    education: ['education'], ville: ['city', 'urban'], maladies: ['diseases'], maladie: ['disease'],
+    sein: ['breast'], sommeil: ['sleep'], insuffisance: ['failure'],
+    pollution: ['pollution'], hydrogene: ['hydrogen'], langue: ['language'], enfance: ['childhood'],
+    asthme: ['asthma'], hypertension: ['hypertension'],
+    nonneurogenic: ['nonneurogenic'], vessie: ['bladder'], neurogene: ['neurogenic'], neurogenes: ['neurogenic'], neurogenique: ['neurogenic'],
     hyperactive: ['overactive'], hyperactivite: ['overactivity', 'overactive'], sacree: ['sacral'], sacre: ['sacral'],
     toxine: ['toxin'], botulique: ['botulinum'], botulinique: ['botulinum'], posterieur: ['posterior'],
     tibial: ['tibial'], nerf: ['nerve'], moelle: ['spinal', 'cord'], medullaire: ['spinal', 'cord'], epiniere: ['spinal'],
@@ -59,14 +66,14 @@
   }
 
   function rawWords(s) { return norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1); }
-  function phrases(s) { return norm(s).replace(/\bsclerose en plaques\b/g, 'multiple sclerosis')
+  function phrases(s) { return norm(s).replace(/\bnon[- ]?neuro(?:genic|gene|genes|genique)\b/g, 'nonneurogenic').replace(/\bsclerose en plaques\b/g, 'multiple sclerosis')
     .replace(/\btoxine botuli(?:que|nique)\b/g, 'botulinum toxin'); }
   function tokens(s) { return rawWords(phrases(s)).filter((w) => !STOP.has(w)).map(stem); }
 
   // ------------------------------------------------------------ index
   function buildIndex(works, extraDocs) {
     const docs = [];
-    const df = new Map();
+    const df = new Map(), postings = new Map();
     let total = 0;
     const add = (d) => {
       const tf = new Map();
@@ -77,13 +84,17 @@
       let len = 0;
       tf.forEach((v) => (len += v));
       d.tf = tf; d.len = len || 1;
-      tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1));
+      tf.forEach((_, t) => {
+        if (!postings.has(t)) postings.set(t, []);
+        postings.get(t).push(docs.length);
+        df.set(t, postings.get(t).length);
+      });
       total += d.len;
       docs.push(d);
     };
     works.forEach(add);
     (extraDocs || []).forEach(add);
-    return { docs, df, N: docs.length, avgdl: total / Math.max(1, docs.length) };
+    return { docs, df, postings, N: docs.length, avgdl: total / Math.max(1, docs.length) };
   }
 
   function queryGroups(q) {
@@ -127,10 +138,16 @@
     opt = opt || {};
     const groups = queryGroups(query);
     if (!groups.length) return { groups, results: [], notFound: false, empty: true };
-    const need = Math.ceil(2 * groups.length / 3);
+    const need = groups.length <= 3 ? groups.length : Math.ceil(2 * groups.length / 3);
     if (groups.length > 32) return { groups, results: [], tooLong: true, notFound: false };
     const scored = [];
-    idx.docs.forEach((d) => {
+    const candidates = new Set();
+    for (const g of groups) for (const t of g) {
+      for (const i of idx.postings.get(t) || []) candidates.add(i);
+    }
+    candidates.forEach((i) => {
+      const d = idx.docs[i];
+      if (opt.docFilter && !opt.docFilter(d)) return;
       let s = 0, cov = 0;
       const matched = new Set(), used = new Set();
       groups.forEach((g) => {
@@ -141,7 +158,8 @@
       if (cov < need) return;
       cov /= groups.length;
       const rec = d.year ? Math.max(0.9, Math.min(1.4, 1 + 0.03 * (d.year - 2015))) : 1;
-      scored.push({ d, score: s * (0.4 + 0.6 * cov) * rec, cov, matched });
+      const correction = /^(corrigendum|erratum|retraction|correction to|response to the letter)\b/i.test(d.title);
+      scored.push({ d, score: s * (0.4 + 0.6 * cov) * rec * (correction ? 0.15 : 1), cov, matched });
     });
     const byR = new Map();
     scored.forEach((x) => x.d.authors.forEach((rid) => {

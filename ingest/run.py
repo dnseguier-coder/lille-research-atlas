@@ -21,10 +21,15 @@ def main():
     ap.add_argument("--from", dest="y0", type=int, default=2015)
     ap.add_argument("--to", dest="y1", type=int, default=dt.date.today().year)
     ap.add_argument("--max-works", type=int, help="plafond par source, dépassement bloquant")
+    ap.add_argument("--output", type=pathlib.Path, help="fichier de sortie local")
+    ap.add_argument("--only-dated", action="store_true", help="retenir uniquement les années confirmées dans la période")
     ap.add_argument("--probe", action="store_true", help="une petite page par source, sans écriture")
     ap.add_argument("--strict", action="store_true", help="exclut les affiliations « Lille (autre) »")
     a = ap.parse_args()
 
+    output = a.output or OUT
+    if output.suffix.lower() != ".json":
+        ap.error("la sortie doit être un fichier JSON")
     if a.y0 > a.y1 or (a.max_works is not None and a.max_works < 1):
         ap.error("période ou plafond invalide")
     if not a.probe and "openalex" in a.sources.split(",") and not os.getenv("OPENALEX_API_KEY"):
@@ -36,7 +41,7 @@ def main():
             got = SOURCES[name].fetch(year_from=a.y0, year_to=a.y1, max_works=a.max_works, probe=a.probe)
             if not got and not a.probe:
                 raise RuntimeError("source vide")
-            raw += got
+            raw.extend(w for w in got if not a.only_dated or (w.get("year") and a.y0 <= w["year"] <= a.y1))
             report[name] = {"ok": True, "n": len(got)}
         except Exception as e:
             print(f"  !! {name} en échec : {e}", file=sys.stderr)
@@ -57,15 +62,15 @@ def main():
         sys.exit("source sans contribution après filtrage : corpus non écrasé")
     corpus["meta"].update({"built": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                            "sources": report, "years": [a.y0, a.y1], "seed": False})
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=OUT.parent, delete=False) as f:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as f:
         tmp = pathlib.Path(f.name)
     try:
         tmp.write_text(json.dumps(corpus, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        tmp.replace(OUT)
+        tmp.replace(output)
     finally:
         tmp.unlink(missing_ok=True)
-    print(f"OK : {corpus['meta']['n_works']} travaux, {corpus['meta']['n_researchers']} chercheurs -> {OUT}")
+    print(f"OK : {corpus['meta']['n_works']} travaux, {corpus['meta']['n_researchers']} chercheurs -> {output}")
 
 
 if __name__ == "__main__":

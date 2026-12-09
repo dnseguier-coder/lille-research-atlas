@@ -2,6 +2,14 @@
 
 Moteur de recherche et carte de la recherche lilloise, toutes disciplines, construit **exclusivement sur des sources publiques circonscrites** : trouver la bonne personne par requête en langage naturel, avec justification sourcée ; en sous-produit, tendances et signaux faibles. Idée : Xavier Biardeau. Interface FR/EN.
 
+## Version autonome
+
+Pour essayer la démo, exécuter `python tools/standalone.py --output ../Atlas.html`, puis ouvrir le fichier dans Edge, Chrome, Firefox ou Safari récent. Le fichier contient les données compressées, la mise en page et le moteur. Il se consulte sans serveur. Seuls les liens vers les sources nécessitent Internet.
+
+Pour une année locale sans clé OpenAlex, utiliser une copie de travail privée et lancer `python -m ingest.run --sources pubmed,hal,ctgov --from 2025 --to 2025 --strict --only-dated --output ../annuel.json`, puis `python tools/standalone.py --corpus ../annuel.json --output ../Atlas.html`. Conserver ces deux fichiers hors du dépôt public. L’option `--only-dated` exclut les notices dont l’année extraite ne correspond pas à la période demandée. Les volumes évoluent avec les mises à jour des bases.
+
+L’interface recherche un thème, un nom ou un ORCID et filtre par structure, source et discipline. Une carte permet de suivre jusqu’à huit co-auteurs par fiche. Les périodes courtes donnent une fréquence des thèmes sans extrapolation temporelle. Les résultats déclarés sont locaux et non authentifiés.
+
 ## Principes
 
 - **Aucune donnée générée.** Chaque résultat renvoie à une publication, un essai ou un projet vérifiable. Hors corpus, le moteur répond « non trouvé ».

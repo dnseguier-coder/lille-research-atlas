@@ -40,7 +40,7 @@ def parse(d: dict) -> dict | None:
     domains = sorted({DOMAINS.get(code, "HAL " + code) for code in codes})
     return {"disciplines": domains, "id": f"hal:{d['halId_s']}", "src": "hal", "title": title, "abstract": (d.get("abstract_s") or [""])[0],
             "year": d.get("producedDateY_i"), "venue": d.get("journalTitle_s"), "doi": (d.get("doiId_s") or "").lower(),
-            "url": d.get("uri_s"), "kw": d.get("keyword_s") or [], "authors": authors, "type": d.get("docType_s", "article").lower()}
+            "url": "https://hal.science/" + d["halId_s"], "kw": d.get("keyword_s") or [], "authors": authors, "type": d.get("docType_s", "article").lower()}
 
 
 def fetch(year_from=2015, year_to=2026, max_works=None, probe=False, **_):

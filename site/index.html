@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lille Research Atlas · alpha</title>
-<meta name="claude:search" content="Moteur de recherche et carte de la recherche lilloise, toutes disciplines, version alpha. On tape un sujet pour trouver les chercheurs concernés avec les publications à l'appui, on explore une carte de collaborations et des tendances. Interface sobre bilingue français et anglais, proche d'un annuaire de chercheurs avec moteur de recherche.">
-<meta name="description" content="Cartographie de la recherche biomédicale lilloise à partir de sources publiques.">
+<title>Lille Research Atlas</title>
+<meta name="description" content="Explorer les travaux et les collaborations scientifiques à Lille, toutes disciplines confondues.">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="seedbar" class="seedbar" hidden></div>
 <header class="top">
-  <a class="brand" href="#/search"><img src="assets/icon.svg" alt=""> <span>Lille Research Atlas</span><em>alpha</em></a>
+  <a class="brand" href="#/search"><img src="assets/icon.svg" alt=""> <span>Lille Research Atlas</span></a>
   <nav id="nav">
     <a href="#/search" data-i18n="nav_search"></a>
     <a href="#/map" data-i18n="nav_map"></a>
@@ -27,21 +27,35 @@
   </div>
 </header>
 
-<main>
+<div id="loading" role="status">Ouverture de l’atlas…</div>
+<main hidden>
   <section id="v-search" class="view">
-    <h1 data-i18n="h_search"></h1>
-    <form id="qform" class="qform" autocomplete="off">
-      <input id="q" type="search" data-i18n-ph="ph_q">
-      <button type="submit" class="primary" data-i18n="go"></button>
-    </form>
-    <div id="chips" class="chips"></div>
-    <div id="sfilters" class="chips filters"></div>
-    <div id="results"></div>
+    <div class="hero">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="kicker" id="edition"></div>
+        <h1 data-i18n="h_search"></h1>
+        <p id="subtitle"></p>
+        <form id="qform" class="qform" autocomplete="off">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input id="q" type="search" maxlength="400" data-i18n-ph="ph_q" aria-label="Recherche">
+          <button type="submit" class="primary" data-i18n="go"></button>
+        </form>
+        <div id="chips" class="chips"></div>
+      </div>
+    </div>
+    <div id="filters" hidden>
+      <div id="sfilters" class="chips filters"></div>
+      <div class="facets"><select id="discipline" aria-label="Discipline"></select><select id="source" aria-label="Source"></select><button id="clear" class="ghost"></button></div>
+    </div>
+    <div id="home"></div>
+    <div id="results" aria-live="polite"></div>
   </section>
 
   <section id="v-map" class="view" hidden>
     <h1 data-i18n="h_map"></h1>
     <p class="muted" data-i18n="p_map"></p>
+    <div id="maptools"></div>
     <div class="mapwrap"><svg id="mapsvg" viewBox="0 0 900 560" role="img"></svg><div id="maplegend" class="legend"></div></div>
   </section>
 
@@ -51,6 +65,7 @@
     <div id="trends"></div>
   </section>
 
+  <section id="v-about" class="view" hidden><div id="about"></div></section>
   <section id="v-needs" class="view" hidden>
     <h1 data-i18n="h_needs"></h1>
     <p class="muted" data-i18n="p_needs"></p>
@@ -69,19 +84,21 @@
   </section>
 </main>
 
-<aside id="drawer" class="drawer" hidden>
+<aside id="drawer" class="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="person-name">
   <button id="dclose" class="ghost close" aria-label="Fermer">×</button>
   <div id="dbody"></div>
 </aside>
 <div id="scrim" class="scrim" hidden></div>
 
 <footer>
+  <a id="aboutlink" href="#/about">Sources et confidentialité</a>
   <span id="corpusinfo"></span>
   <span data-i18n="foot"></span>
   <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/" rel="noreferrer">NCBI · Copyright</a>
 </footer>
 
 <script src="engine.js"></script>
+<script src="atlas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

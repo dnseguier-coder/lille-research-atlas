@@ -165,6 +165,13 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
     out_works = []
     for w in works:
         rids = set()
+        # Même travail, même nom complet, un seul ORCID attesté dans les sources.
+        linked = defaultdict(set)
+        for mention in w["authors"]:
+            key = " ".join(_tokens(mention.get("name") or ""))
+            oid = valid_orcid(mention.get("orcid"))
+            if oid and len(key.split()) > 1 and len(key.split()[0]) > 1:
+                linked[key].add(oid)
         for position, a in enumerate(w["authors"]):
             affs = [clean_aff(x) for x in a.get("affs", []) if x]
             codes, labs, depts = set(), set(), set()
@@ -182,6 +189,8 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
             if not name:
                 continue
             orcid = valid_orcid(a.get("orcid"))
+            if not orcid and len(linked[name]) == 1 and len(w["srcs"]) > 1:
+                orcid = next(iter(linked[name]))
             if orcid:
                 canon = "orcid:" + orcid
             elif len(name.split()) < 2 or len(name.split()[0]) == 1 or (
@@ -210,9 +219,9 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
             rids.add(canon)
         if rids:
             out_works.append({
-                "id": w["id"], "ids": w["ids"], "disciplines": w.get("disciplines", []), "srcs": w["srcs"], "title": w["title"],
-                "abstract": (w.get("abstract") or "")[:ABSTRACT_MAX], "year": w.get("year"),
-                "venue": w.get("venue"), "doi": w.get("doi"), "url": w.get("url"), "type": w.get("type", "article"),
+                "id": w["id"], "ids": w["ids"], "disciplines": w.get("disciplines", []), "srcs": w["srcs"], "title": EMAIL.sub("", w["title"]),
+                "abstract": EMAIL.sub("", w.get("abstract") or "")[:ABSTRACT_MAX], "year": w.get("year"),
+                "venue": EMAIL.sub("", w.get("venue") or ""), "doi": w.get("doi"), "url": w.get("url"), "type": w.get("type", "article"),
                 "kw": terms_of(w), "authors": sorted(set(rids)),
             })
 

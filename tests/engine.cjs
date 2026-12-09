@@ -23,4 +23,10 @@ const doc = {title: 'spinal', authors: ['x']};
 assert.ok(A.search(A.buildIndex([doc]), 'moelle épinière').notFound);
 assert.ok(A.search(A.buildIndex([{title: 'sclérose en plaques', authors: ['x']}]), 'multiple sclerosis').results.length);
 assert.ok(A.search(idx, Array.from({length: 33}, (_, i) => 'term' + i).join(' ')).tooLong);
+const cross = A.buildIndex([{title:'Precision agriculture in Lille',authors:['p']},
+  {title:'Non-neurogenic bladder',authors:['x']},{title:'Breast cancer',authors:['y'],srcs:['hal']}]);
+assert.ok(A.search(cross,'precision agriculture Brittany').notFound);
+assert.ok(A.search(cross,'vessie neurogène').notFound);
+assert.ok(A.search(cross,'cancer du sein',{docFilter:()=>false}).notFound);
+assert.equal(A.search(cross,'cancer du sein').results[0].rid,'y');
 console.log('Tests moteur OK');
