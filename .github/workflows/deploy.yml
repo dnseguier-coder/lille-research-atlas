@@ -1,0 +1,58 @@
+name: Moissonnage et déploiement
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "ingest/**", ".github/workflows/deploy.yml"]
+  schedule:
+    - cron: "17 3 * * 1"   # lundi 03:17 UTC : rafraîchissement hebdomadaire
+  workflow_dispatch:
+    inputs:
+      ingest:
+        description: "Relancer le moissonnage complet"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Moissonnage (sources publiques)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ingest)
+        env:
+          ATLAS_MAILTO: ${{ vars.ATLAS_MAILTO }}
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+        run: python -m ingest.run --sources pubmed,openalex,hal,ctgov
+      - name: Enregistrer le corpus
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ingest)
+        run: |
+          git config user.name "atlas-bot"
+          git config user.email "atlas-bot@users.noreply.github.com"
+          git add site/data/corpus.json
+          git diff --cached --quiet || git commit -m "Corpus : moissonnage $(date -u +%F)"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

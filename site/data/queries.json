@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Jeu de test alpha, neuro-urologie (domaine de Xavier Biardeau). Q10 est un témoin hors périmètre : la bonne réponse est « non trouvé ».",
+  "queries": [
+    { "id": "q1", "fr": "Qui travaille sur la neuromodulation sacrée dans la vessie hyperactive ?", "en": "Who works on sacral neuromodulation for overactive bladder?" },
+    { "id": "q2", "fr": "Experts en bilan urodynamique chez les patients neurologiques", "en": "Experts in urodynamic assessment of neurological patients" },
+    { "id": "q3", "fr": "Vessie neurogène dans la sclérose en plaques", "en": "Neurogenic bladder in multiple sclerosis" },
+    { "id": "q4", "fr": "Lésion médullaire et dysfonction vésico-sphinctérienne", "en": "Spinal cord injury and bladder-sphincter dysfunction" },
+    { "id": "q5", "fr": "Injections intradétrusoriennes de toxine botulique", "en": "Intradetrusor botulinum toxin injections" },
+    { "id": "q6", "fr": "Stimulation du nerf tibial postérieur", "en": "Posterior tibial nerve stimulation" },
+    { "id": "q7", "fr": "Dysfonction sexuelle chez le patient neurologique", "en": "Sexual dysfunction in neurological patients" },
+    { "id": "q8", "fr": "Étude rétrospective multicentrique en urologie fonctionnelle", "en": "Multicenter retrospective study in functional urology" },
+    { "id": "q9", "fr": "Sondage intermittent et infections urinaires récidivantes", "en": "Intermittent catheterization and recurrent urinary tract infections" },
+    { "id": "q10", "fr": "Agriculture de précision en Bretagne", "en": "Precision agriculture in Brittany", "control": true }
+  ]
+}
