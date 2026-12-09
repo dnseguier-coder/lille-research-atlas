@@ -211,7 +211,7 @@
   }
 
   // ------------------------------------------------------------------ tendances
-  const spark = (s) => { const m = Math.max(1, ...s); const pts = s.map((v, i) => `${(i * 16).toFixed(0)},${(18 - (v / m) * 16).toFixed(1)}`).join(' '); return `<svg width="82" height="20" viewBox="0 0 82 20"><polyline points="${pts}" fill="none" stroke="#b4432b" stroke-width="1.8"/></svg>`; };
+  const spark = (s) => { const m = Math.max(1, ...s); const pts = s.map((v, i) => `${(i * 16).toFixed(0)},${(18 - (v / m) * 16).toFixed(1)}`).join(' '); return `<svg width="82" height="20" viewBox="0 0 82 20"><polyline points="${pts}" fill="none" stroke="#477DA8" stroke-width="2"/></svg>`; };
   function renderTrends() {
     const seed = S.corpus.meta.seed;
     const t = A.trends(S.corpus, { minRecent: seed ? 2 : 5, minResearchers: seed ? 2 : 3 });
