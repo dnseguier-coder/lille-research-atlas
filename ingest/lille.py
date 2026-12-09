@@ -60,6 +60,15 @@ def clean_aff(s: str) -> str:
 
 
 def lille_codes(aff: str) -> list[str]:
+    """Une chaîne PubMed peut cumuler plusieurs institutions séparées par « ; » : chaque segment est jugé seul
+    (sinon « Univ. Lille ; ULB, Belgium » serait exclu à cause de « Belgium »)."""
+    segments = [x for x in re.split(r"[;|]", aff) if x.strip()]
+    if len(segments) > 1:
+        return sorted({c for x in segments for c in _lille_codes_one(x)})
+    return _lille_codes_one(aff)
+
+
+def _lille_codes_one(aff: str) -> list[str]:
     n = norm(aff)
     if re.search(r"\b(belgium|belgique|belgie|lillehammer)\b", n):
         return []
@@ -158,9 +167,11 @@ def _merge_works(works: list[dict]) -> list[dict]:
     return list(by.values())
 
 
-def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
+def build_corpus(raw_works: list[dict], strict: bool = False, *, identity_v2=False) -> dict:
     """raw_works : liste normalisée (voir sources/*.py). Retourne {works, researchers, meta}."""
-    works = _merge_works(raw_works)
+    from .identity import provenance, migrate
+    mentions = defaultdict(list)
+    works = _merge_works([provenance(w) for w in raw_works] if identity_v2 else raw_works)
     res: dict[str, dict] = {}  # clé canonique -> chercheur
     out_works = []
     for w in works:
@@ -175,7 +186,7 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
         for position, a in enumerate(w["authors"]):
             affs = [clean_aff(x) for x in a.get("affs", []) if x]
             codes, labs, depts = set(), set(), set()
-            for x in affs:
+            for x in (part.strip() for aff in affs for part in re.split(r"[;|]", aff)):
                 c = lille_codes(x)
                 if strict and c == ["other"]:
                     c = []
@@ -198,6 +209,8 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
                 canon = f"mention:{w['id']}:{position}"
             else:
                 canon = "name:" + name
+            if identity_v2:
+                mentions[w["id"]].append({**a["_origin"], "key": canon})
             r = res.setdefault(
                 canon,
                 {"id": "", "name": a.get("name", ""), "orcid": None, "structures": set(), "labs": Counter(),
@@ -257,9 +270,10 @@ def build_corpus(raw_works: list[dict], strict: bool = False) -> dict:
         })
     researchers.sort(key=lambda r: -r["n"])
     out_works.sort(key=lambda w: -(w["year"] or 0))
-    return {
+    corpus = {
         "meta": {"n_works": len(out_works), "n_researchers": len(researchers),
                  "structures": STRUCTURES, "strict": strict},
         "works": out_works,
         "researchers": researchers,
     }
+    return migrate(corpus, rid_of, mentions) if identity_v2 else corpus

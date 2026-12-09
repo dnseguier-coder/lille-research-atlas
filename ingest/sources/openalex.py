@@ -23,7 +23,7 @@ def parse(w: dict) -> dict:
         au = a.get("author") or {}
         affs = list(a.get("raw_affiliation_strings") or [])
         affs += [i.get("display_name", "") for i in a.get("institutions", [])]
-        authors.append({"name": au.get("display_name", ""), "orcid": (au.get("orcid") or "").replace("https://orcid.org/", "") or None,
+        authors.append({"corresponding": a.get("is_corresponding"), "name": au.get("display_name", ""), "orcid": (au.get("orcid") or "").replace("https://orcid.org/", "") or None,
                         "affs": affs})
     kw = [k.get("display_name", "") for k in w.get("keywords", [])]
     kw += [t.get("display_name", "") for t in w.get("topics", [])[:3]]

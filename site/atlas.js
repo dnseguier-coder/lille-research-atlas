@@ -151,7 +151,7 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     const label=(p,x,y,center=false,count=0)=>{
       const words=p.name.split(' '), line1=words.length>1?words.slice(0,-1).join(' '):p.name, line2=words.length>1?words.at(-1):'';
       const short=s=>s.length>26?s.slice(0,25)+'…':s;
-      return `<g class="node ${center?'central':''}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)}" ${center?'data-rid':'data-center'}="${esc(p.id)}"><title>${esc(p.name)}</title>
+      return `<g class="node ${center?'central':''}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)} ${esc(center?T('works_n',p.n):n(count)+' '+tr(count===1?'travail commun':'travaux communs',count===1?'shared work':'shared works'))}" ${center?'data-rid':'data-center'}="${esc(p.id)}"><title>${esc(p.name)}</title>
       <rect x="-123" y="-43" width="246" height="86" rx="12"/><text text-anchor="middle" y="-13">${esc(short(line1))}</text><text text-anchor="middle" y="7" font-weight="600">${esc(short(line2))}</text>
       <text class="caption" text-anchor="middle" y="29">${center?T('works_n',p.n):n(count)+' '+tr(count===1?'travail commun':'travaux communs',count===1?'shared work':'shared works')}</text></g>`;
     };

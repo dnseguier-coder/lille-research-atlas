@@ -136,7 +136,8 @@ main{width:90%;max-width:1200px;padding:32px 0 56px}
 .dot.hal{background:#cc6848}.dot.pubmed{background:#386694}
 footer{padding:20px max(5vw,calc((100vw - 1200px)/2));font-size:13px}
 .searching .hero-content{padding:24px 4%;width:79%}
-.searching .hero h1,.searching .hero p,.searching .kicker{display:none}
+.searching .hero p,.searching .kicker{display:none}
+.searching .hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .searching .hero .sky{opacity:.55}
 #filters{margin:22px 0 26px}.filters .chip{padding:7px 12px;font-size:13px}
 .facets,#mapform{display:flex;gap:12px;flex-wrap:wrap;align-items:center}

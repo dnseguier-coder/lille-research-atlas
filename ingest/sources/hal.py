@@ -34,8 +34,8 @@ def parse(d: dict) -> dict | None:
             raise ValueError("format auteur-structure HAL inconnu") from None
     names = d.get("authFullName_s") or []
     counts = Counter(names)
-    authors = [{"name": n, "orcid": None, "affs": sorted(set(by_name.get(n, [])))}
-               for n in names if counts[n] == 1]
+    authors = [{"name": n, "orcid": None, "affs": sorted(set(by_name.get(n, []))) if counts[n] == 1 else []}
+               for n in names]
     codes = {x.split(".")[1] for x in d.get("domain_s", []) if "." in x}
     domains = sorted({DOMAINS.get(code, "HAL " + code) for code in codes})
     return {"disciplines": domains, "id": f"hal:{d['halId_s']}", "src": "hal", "title": title, "abstract": (d.get("abstract_s") or [""])[0],

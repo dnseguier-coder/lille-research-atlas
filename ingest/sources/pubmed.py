@@ -2,6 +2,7 @@
 Découpage par année pour passer sous la limite de 10 000 résultats d'esearch."""
 import datetime as dt
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from ..netget import get
@@ -36,6 +37,9 @@ def parse_article(art) -> dict | None:
         if y.isdigit():
             year = int(y)
             break
+    if year is None:  # « 2025 Jan-Feb » : seule MedlineDate est renseignée
+        m = re.search(r"\b(19|20)\d{2}\b", _text(a.find("Journal/JournalIssue/PubDate/MedlineDate")))
+        year = int(m.group(0)) if m else None
     doi = ""
     for i in art.findall("PubmedData/ArticleIdList/ArticleId"):
         if i.get("IdType") == "doi":
@@ -43,7 +47,8 @@ def parse_article(art) -> dict | None:
     kw = [_text(k) for k in mc.findall("KeywordList/Keyword")]
     kw += [_text(m) for m in mc.findall("MeshHeadingList/MeshHeading/DescriptorName")]
     authors = []
-    for au in a.findall("AuthorList/Author"):
+    contributors = a.findall("AuthorList/Author")
+    for pos, au in enumerate(contributors, 1):
         last, first = _text(au.find("LastName")), _text(au.find("ForeName") if au.find("ForeName") is not None else au.find("Initials"))
         if not last:
             continue
@@ -52,6 +57,7 @@ def parse_article(art) -> dict | None:
             if idn.get("Source") == "ORCID":
                 orcid = _text(idn).split("/")[-1]
         authors.append({
+            "position": pos, "team_size": len(contributors),
             "name": f"{first} {last}".strip(), "last": last, "first": first, "orcid": orcid or None,
             "affs": [_text(x) for x in au.findall("AffiliationInfo/Affiliation")],
         })

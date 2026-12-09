@@ -23,10 +23,13 @@ def main():
     ap.add_argument("--max-works", type=int, help="plafond par source, dépassement bloquant")
     ap.add_argument("--output", type=pathlib.Path, help="fichier de sortie local")
     ap.add_argument("--only-dated", action="store_true", help="retenir uniquement les années confirmées dans la période")
+    ap.add_argument("--identity-v2", action="store_true", help="schéma expérimental sur copie")
     ap.add_argument("--probe", action="store_true", help="une petite page par source, sans écriture")
     ap.add_argument("--strict", action="store_true", help="exclut les affiliations « Lille (autre) »")
     a = ap.parse_args()
 
+    if a.identity_v2 and (not a.output or a.output.resolve().is_relative_to(OUT.parents[1])):
+        ap.error("v2 : sortie explicite hors site requise")
     output = a.output or OUT
     if output.suffix.lower() != ".json":
         ap.error("la sortie doit être un fichier JSON")
@@ -56,7 +59,7 @@ def main():
         return
     if not raw:
         sys.exit("aucune source n'a répondu : corpus non écrasé")
-    corpus = build_corpus(raw, strict=a.strict)
+    corpus = build_corpus(raw, strict=a.strict, identity_v2=a.identity_v2)
     covered = {s for w in corpus["works"] for s in w["srcs"]}
     if not corpus["researchers"] or covered != set(report):
         sys.exit("source sans contribution après filtrage : corpus non écrasé")

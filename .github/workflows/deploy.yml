@@ -1,6 +1,8 @@
 name: Moissonnage et déploiement
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths: ["site/**", "ingest/**", "tests/**", ".github/workflows/deploy.yml"]
@@ -17,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: atlas-${{ github.event_name == 'push' && 'tests' || 'pages' }}
+  group: atlas-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'push' && 'tests' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
