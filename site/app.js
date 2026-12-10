@@ -11,7 +11,7 @@
   const I18N = {
     fr: {
       nav_search: 'Recherche', nav_map: 'Collaborations', nav_trends: 'Thèmes', nav_needs: 'Besoins', nav_profile: 'Mon profil', nav_eval: 'Évaluation',
-      h_search: 'La recherche à Lille', ph_q: 'Un sujet, un nom ou un ORCID…', go: 'Chercher',
+      h_search: 'La recherche à Lille', ph_q: 'Décrivez votre projet, ou cherchez un sujet, un nom ou un ORCID…', go: 'Chercher',
       h_map: 'Carte des collaborations', p_map: 'Co-publications entre chercheurs lillois du corpus. Taille : nombre de travaux. Couleur : structure.',
       h_trends: 'Tendances et signaux faibles', p_trends: 'Thèmes dont la fréquence récente (3 dernières années) dépasse nettement celle des 3 années précédentes. Un fort rapport avec un faible volume est un signal faible, pas une conclusion : il demande un corpus complet pour être lu.',
       h_needs: 'Besoins de partenaires', p_needs: 'Annonces déposées par les profils non vérifiés (« je cherche… »). Alpha : stockées dans ce navigateur ; échange possible par export/import de profil.',
@@ -42,7 +42,7 @@
     },
     en: {
       nav_search: 'Search', nav_map: 'Collaborations', nav_trends: 'Topics', nav_needs: 'Needs', nav_profile: 'My profile', nav_eval: 'Evaluation',
-      h_search: 'Research in Lille', ph_q: 'A topic, a name or an ORCID…', go: 'Search',
+      h_search: 'Research in Lille', ph_q: 'Describe your project, or search for a topic, name or ORCID…', go: 'Search',
       h_map: 'Collaboration map', p_map: 'Co-publications between Lille researchers in the corpus. Size: number of works. Colour: structure.',
       h_trends: 'Trends and weak signals', p_trends: 'Topics whose recent frequency (last 3 years) clearly exceeds the previous 3 years. A high ratio at low volume is a weak signal, not a conclusion: it needs the full corpus to be read.',
       h_needs: 'Partner needs', p_needs: 'Posts by unverified profiles ("I am looking for…"). Alpha: stored in this browser; share via profile export/import.',
@@ -145,7 +145,7 @@
       <div class="rhead"><div><div class="rname"><button class="person" data-rid="${esc(r.id)}">${esc(r.name)}</button>${r.declared || (S.profiles[r.orcid] && !r.n) ? ` <span class="chip decl">${esc(T('declared'))}</span>` : ''}</div>
       <div class="chips" style="margin:6px 0 0">${structChips(r)}${labChips(r)}</div></div>
       <div class="rel">${res.rel}% ${esc(T('relevance'))}<div class="bar"><i style="width:${res.rel}%"></i></div><div>${esc(T('works_n', res.nDocs))}</div></div></div>
-      ${res.evidence.map(evHtml).join('')}</article>`;
+      ${res.evidence.map(evHtml).join('')}${ui.picker(res.evidence[0]?.doc, [r.id])}</article>`;
   }
 
   // ------------------------------------------------------------------ recherche
@@ -370,6 +370,12 @@
   }
 
   function bind() {
+    $('#q').onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        $('#qform').requestSubmit();
+      }
+    };
     $('#qform').onsubmit = (e) => { e.preventDefault(); runSearch($('#q').value, true); };
     $('#lang').onclick = () => { S.lang = S.lang === 'fr' ? 'en' : 'fr'; LS.set('lang', S.lang); applyI18n(); route(); };
     $('#dclose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
@@ -393,7 +399,7 @@
         LS.set('ratings', S.ratings); renderEval(); return;
       }
       const card = t.closest('[data-rid]');
-      if (card && !t.closest('a[href^="http"]')) { e.preventDefault(); openDrawer(card.dataset.rid); }
+      if (card && !t.closest('.meeting-pick, a[href^="http"]')) { e.preventDefault(); openDrawer(card.dataset.rid); }
     });
     window.addEventListener('hashchange', route);
   }

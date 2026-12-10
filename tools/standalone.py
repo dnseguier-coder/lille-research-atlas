@@ -20,7 +20,7 @@ def build(corpus, output):
         url = "data:image/svg+xml;base64," + base64.b64encode((SITE / asset).read_bytes()).decode()
         html, css = html.replace(asset, url), css.replace(asset, url)
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + css + '</style>')
-    for fn in ("engine.js", "atlas.js", "app.js"):
+    for fn in ("engine.js", "consortium.js", "meeting.js", "atlas.js", "app.js"):
         js = (SITE / fn).read_text(encoding="utf-8")
         html = html.replace(f'<script src="{fn}"></script>', '<script>' + js + '</script>')
     html = html.replace('<body>', '<body><script type="application/octet-stream" id="payload">' + payload + '</script>')
