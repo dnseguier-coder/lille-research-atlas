@@ -38,7 +38,7 @@
         <p id="subtitle"></p>
         <form id="qform" class="qform" autocomplete="off">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-          <input id="q" type="search" maxlength="400" data-i18n-ph="ph_q" aria-label="Recherche">
+          <textarea id="q" rows="2" maxlength="4000" data-i18n-ph="ph_q" aria-label="Recherche"></textarea>
           <button type="submit" class="primary" data-i18n="go"></button>
         </form>
         <div id="chips" class="chips"></div>
@@ -49,6 +49,7 @@
       <div class="facets"><select id="discipline" aria-label="Discipline"></select><select id="source" aria-label="Source"></select><button id="clear" class="ghost"></button></div>
     </div>
     <div id="home"></div>
+    <section id="brief" class="card" aria-live="polite" hidden></section>
     <div id="results" aria-live="polite"></div>
   </section>
 
@@ -98,6 +99,8 @@
 </footer>
 
 <script src="engine.js"></script>
+<script src="consortium.js"></script>
+<script src="meeting.js"></script>
 <script src="atlas.js"></script>
 <script src="app.js"></script>
 </body>

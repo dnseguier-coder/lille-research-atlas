@@ -20,7 +20,7 @@
     pollution: ['pollution'], hydrogene: ['hydrogen'], langue: ['language'], enfance: ['childhood'],
     asthme: ['asthma'], hypertension: ['hypertension'],
     nonneurogenic: ['nonneurogenic'], vessie: ['bladder'], neurogene: ['neurogenic'], neurogenes: ['neurogenic'], neurogenique: ['neurogenic'],
-    hyperactive: ['overactive'], hyperactivite: ['overactivity', 'overactive'], sacree: ['sacral'], sacre: ['sacral'],
+    vesicale: ['bladder'], neuroinflammation: ['neuroinflammatory'], hyperactive: ['overactive'], hyperactivite: ['overactivity', 'overactive'], sacree: ['sacral'], sacre: ['sacral'],
     toxine: ['toxin'], botulique: ['botulinum'], botulinique: ['botulinum'], posterieur: ['posterior'],
     tibial: ['tibial'], nerf: ['nerve'], moelle: ['spinal', 'cord'], medullaire: ['spinal', 'cord'], epiniere: ['spinal'],
     lesion: ['injury', 'lesion'], lesions: ['injury'], sclerose: ['sclerosis'], plaques: [], vesico: ['bladder'], sphincterienne: ['sphincter'], intradetrusoriennes: ['intradetrusor'],

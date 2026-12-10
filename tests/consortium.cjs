@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const A = require('../site/engine.js');
+const {interpret, find} = require('../site/consortium.js');
+const plan = interpret("Je souhaite monter un consortium de recherche sur la neuroinflammation dans l’hyperactivité vésicale, intégrant la recherche fondamentale, translationnelle, clinique, psycho et sociologie.", A);
+assert.deepEqual(plan.topics, ['neuroinflammation', 'hyperactivité vésicale']);
+assert.equal(plan.requested.length, 5);
+assert.equal(interpret('diabète', A), null);
+const works = ['Overactive bladder cohort', 'Neuroinflammatory mouse model', 'Neuroinflammation in an overactive bladder cohort', 'Overactive children in a bladder study cohort'].map((title,i) => ({id:i, title, authors:['r']}));
+const sections = find(plan, A.buildIndex(works), A, () => true, () => true);
+assert.deepEqual(sections[2].hits.map(h => h.w.id), [2,0]);
+assert.deepEqual(sections[0].hits.map(h => h.w.id), [1]);
+assert.equal(sections[4].hits.length, 0);

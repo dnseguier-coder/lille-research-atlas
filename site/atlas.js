@@ -40,7 +40,7 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
   const options=(m,first,label)=>`<option value="">${esc(first)}</option>`+ordered(m).map(([v,c])=>`<option value="${esc(v)}">${esc(label(v))} (${n(c)})</option>`).join('');
   function chrome(){
     const example=S.corpus.meta.seed ? [tr('Vessie neurogène','Neurogenic bladder'),tr('Stimulation tibiale','Tibial stimulation'),tr('Urodynamique','Urodynamics')] :
-      [tr('Cancer du sein','Breast cancer'),tr('Intelligence artificielle','Artificial intelligence'),tr('Hydrogène','Hydrogen'),tr('Vessie neurogène','Neurogenic bladder')];
+      [tr('Je cherche de l’aide pour le traitement IA d’IRM','I need help with MRI and AI'),tr('Intelligence artificielle','Artificial intelligence'),tr('Hydrogène','Hydrogen'),tr('Vessie neurogène','Neurogenic bladder')];
     $('#chips').innerHTML=example.map(x=>`<button data-q="${esc(x)}">${esc(x)}</button>`).join('');
     const codes=Object.keys(S.corpus.meta.structures).filter(c=>S.corpus.researchers.some(r=>r.structures.includes(c)));
     $('#sfilters').innerHTML=['',...codes].map(c=>`<button class="chip ${(S.filterStruct||'')===c?'on':''}" data-s="${esc(c)}">${esc(c?S.corpus.meta.structures[c]:T('all'))}</button>`).join('');
@@ -66,9 +66,31 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
   }
   const accepts=w=>(!source||w.srcs.includes(source))&&(!field||(field==='?'?!w.disciplines?.length:w.disciplines?.includes(field)));
   const person=id=>!S.filterStruct||S.R.get(id)?.structures.includes(S.filterStruct);
+  const meeting = window.createMeeting({S, A, esc, tr, docLink, accepts, person});
   function card(r,works){
     return `<article class="card res" data-rid="${esc(r.id)}"><div class="rhead"><div><button class="person" data-rid="${esc(r.id)}">${esc(r.name)}</button><div class="chips">${structChips(r)}${labChips(r)}</div></div><b class="small">${n(works.length)} ${tr('trav.','works')}</b></div>
-      ${works.slice(0,2).map(w=>`<div class="ev"><div class="t">${srcBadges(w)}${docLink(w)}</div></div>`).join('')}</article>`;
+      ${works.slice(0,2).map(w=>`<div class="ev"><div class="t">${srcBadges(w)}${docLink(w)}</div></div>`).join('')}${meeting.picker(works[0], [r.id])}</article>`;
+  }
+  function consortiumResults(plan) {
+    if (!plan.topics.length || !plan.requested.length) {
+      return '<p>' + tr('Précisez le sujet et les disciplines dans votre message, par exemple « un consortium sur le diabète associant recherche clinique et sociologie ».', 'Include the topic and disciplines in your message, for example “a consortium on diabetes involving clinical research and sociology”.') + '</p>';
+    }
+    const sections = window.AtlasConsortium.find(plan, S.idx, A, accepts, person);
+    const topic = plan.topics.map(esc).join(' · ');
+    const intro = tr('Les pistes proviennent des travaux cosignés dans le corpus. Les termes repérés indiquent pourquoi lire chaque source. Le rôle individuel des auteurs reste à vérifier.', 'These leads come from co-authored works in the corpus. Matched terms indicate why to read each source. Individual contributions need verification.');
+    return '<h2>' + topic + '</h2><p>' + intro + '</p>' + sections.map(({role, hits}) => {
+      const heading = '<h3>' + esc(tr(role.fr, role.en)) + ' · ' + n(hits.length) + ' ' + (hits.length === 1 ? tr('travail', 'work') : tr('travaux', 'works')) + '</h3>';
+      if (!hits.length) return heading + '<p>' + tr('Aucun travail repéré pour cette contribution.', 'No matching work for this contribution.') + '</p>';
+      return heading + hits.slice(0, 3).map(({w, authors, matched, cue}) => {
+        const people = authors.map(id => S.R.get(id)).filter(Boolean);
+        const buttons = people.map(r => '<button class="person" data-rid="' + esc(r.id) + '">' + esc(r.name) + '</button>');
+        const otherNames = people.length > 3 ? '<details><summary>' + tr('Autres coauteurs lillois', 'Other Lille co-authors') + ' (' + n(people.length - 3) + ')</summary>' + buttons.slice(3).join(' · ') + '</details>' : '';
+        return '<article class="card"><strong>' + docLink(w) + '</strong> ' + srcBadges(w) +
+          '<p>' + tr('Thèmes retrouvés', 'Topics matched') + ' (' + matched.length + '/' + plan.topics.length + ') · ' + matched.map(esc).join(' · ') +
+          '<br>' + tr('Indice dans la notice', 'Term in the record') + ' · ' + esc(cue) + '</p>' +
+          tr('Auteurs lillois', 'Lille authors') + ' · ' + buttons.slice(0, 3).join(' · ') + otherNames + meeting.picker(w, authors, tr(role.fr, role.en)) + '</article>';
+      }).join('');
+    }).join('');
   }
   function go(q){
     field=source='';S.filterStruct=null;
@@ -83,7 +105,7 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     search(params.has('q')?params.get('q'):value,false);
   }
   function search(query,push=false,more=false){
-    const q=(query||'').trim().slice(0,400);
+    const q=(query||'').trim().slice(0,4000);
     if(!more)limit=15;
     if(q) active='';
     S.lastQuery=q;$('#q').value=q;
@@ -96,7 +118,12 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     $('#home').hidden=!empty;$('#filters').hidden=empty;
     $('#v-search').classList.toggle('searching',!empty);
     const out=$('#results');out.innerHTML='';chrome();
+    meeting.start(q);
     if(empty){home();return;}
+    const plan = window.AtlasConsortium.interpret(q, A);
+    if (plan) { out.innerHTML = consortiumResults(plan); return; }
+    const imaging = meeting.imaging(q);
+    if (imaging !== null) { out.innerHTML = imaging; return; }
     const wm=S.wmap ||= new Map(S.corpus.works.map(w=>[w.id,w]));
     const words=tidy(q).split(' ').filter(Boolean);
     const people=[];
@@ -108,7 +135,8 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
       if(works.length) people.push({r,works});
     }
     people.sort((a,b)=>b.works.length-a.works.length);
-    const r=q?A.search(S.idx,q,{filter:person,docFilter:accepts,limit}):null;
+    const subject=q.replace(/^(?:je (?:cherche|recherche|souhaite trouver) (?:quelqu['’]un|une? (?:partenaire|chercheu(?:r|se)|[ée]quipe))\s*(?:(?:qui (?:peut|pourrait) m['’]aider [àa]|pour (?:m['’]aider [àa] )?|travaillant sur|sp[ée]cialis[ée]e? (?:en|dans))\s*)?(?:faire (?:du|de la|des) )?|i(?:'m| am) looking for (?:someone|a partner) (?:to help (?:me )?(?:with )?|working on ))/i,'').trim() || q;
+    const r=q?A.search(S.idx,subject,{filter:person,docFilter:accepts,limit}):null;
     if(r?.tooLong){out.textContent=tr('Limitez la recherche à 32 concepts.','Use up to 32 concepts.');return;}
     const declared=q&&!source&&!field ? A.search(S.declaredIdx,q,{filter:person,limit:10}).results : [];
     let html='';
@@ -183,11 +211,14 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     <button class="ghost" id="erase">${tr('Effacer mes données locales','Erase my local data')}</button>`;
     $('#erase').onclick=()=>{
       if(!confirm(tr('Supprimer de ce navigateur les profils, besoins et évaluations de l’Atlas ?','Delete Atlas profiles, needs and ratings from this browser?')))return;
-      try{for(const key of ['profiles','ratings','rater','session'])localStorage.removeItem('atlas.'+key); location.reload();}
+      try{for(const key of ['profiles','ratings','rater','session'])localStorage.removeItem('atlas.'+key); sessionStorage.removeItem('atlas-meeting'); location.reload();}
       catch{alert(tr('Le navigateur refuse cette opération.','Storage is unavailable.'));}
     };
   }
   function bind(){
+    const handleMeeting = e => meeting.click(e, () => search(S.lastQuery));
+    $('#results').addEventListener('click', handleMeeting);
+    $('#brief').addEventListener('click', handleMeeting);
     $('#discipline').onchange=e=>{field=e.target.value;search(S.lastQuery,true);};
     $('#source').onchange=e=>{source=e.target.value;search(S.lastQuery,true);};
     $('#clear').onclick=()=>{field=source=active='';S.filterStruct=null;search('',true);$('#q').focus();};
@@ -200,5 +231,5 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     });
     $('#mapsvg').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}};
   }
-  return {labels,chrome,search,go,restore,map,topics,about,bind};
+  return {labels,chrome,search,go,restore,map,topics,about,bind,picker:meeting.picker};
 };
