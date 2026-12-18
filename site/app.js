@@ -10,7 +10,7 @@
   // ------------------------------------------------------------------ i18n
   const I18N = {
     fr: {
-      nav_search: 'Recherche', nav_map: 'Collaborations', nav_trends: 'Thèmes', nav_needs: 'Besoins', nav_profile: 'Mon profil', nav_eval: 'Évaluation',
+      nav_project: 'Atelier', project_link: 'Formuler une question et trouver des partenaires →', nav_search: 'Recherche', nav_map: 'Collaborations', nav_trends: 'Thèmes', nav_needs: 'Besoins', nav_profile: 'Mon profil', nav_eval: 'Évaluation',
       h_search: 'La recherche à Lille', ph_q: 'Décrivez votre projet, ou cherchez un sujet, un nom ou un ORCID…', go: 'Chercher',
       h_map: 'Carte des collaborations', p_map: 'Co-publications entre chercheurs lillois du corpus. Taille : nombre de travaux. Couleur : structure.',
       h_trends: 'Tendances et signaux faibles', p_trends: 'Thèmes dont la fréquence récente (3 dernières années) dépasse nettement celle des 3 années précédentes. Un fort rapport avec un faible volume est un signal faible, pas une conclusion : il demande un corpus complet pour être lu.',
@@ -18,7 +18,7 @@
       h_profile: 'Mon profil', h_eval: 'Évaluation de l\'alpha', p_eval: 'Dix requêtes de test. Pour chacune, jugez si les personnes remontées sont pertinentes. La dernière requête est un témoin hors périmètre : le bon résultat est « non trouvé ».',
       foot: 'Toutes disciplines · affiliations historiques · profils déclarés non vérifiés.',
       seed: 'Jeu de démonstration : 15 articles PubMed de neuro-urologie à Lille. Le corpus complet arrive avec le premier moissonnage (GitHub Actions).',
-      corpus: (m) => `Corpus : ${m.n_works} travaux · ${m.n_researchers} chercheurs`,
+      corpus: (m) => `Corpus : ${m.n_works} travaux · ${m.n_researchers} fiches`,
       built: 'construit le', results: (n, g) => `${n} chercheur${n > 1 ? 's' : ''} · concepts : ${g}`,
       relevance: 'du meilleur score', works_n: (n) => `${n} ${n > 1 ? 'travaux liés' : 'travail lié'}`,
       notfound_t: 'Non trouvé dans le corpus', notfound_p: 'Aucun travail ne satisfait la requête avec les filtres choisis. Essayez un terme plus court ou sa traduction anglaise.',
@@ -41,7 +41,7 @@
       none_found: 'Non trouvé', rated: 'jugés', prec: 'pertinents',
     },
     en: {
-      nav_search: 'Search', nav_map: 'Collaborations', nav_trends: 'Topics', nav_needs: 'Needs', nav_profile: 'My profile', nav_eval: 'Evaluation',
+      nav_project: 'Workshop', project_link: 'Frame a question and find collaborators →', nav_search: 'Search', nav_map: 'Collaborations', nav_trends: 'Topics', nav_needs: 'Needs', nav_profile: 'My profile', nav_eval: 'Evaluation',
       h_search: 'Research in Lille', ph_q: 'Describe your project, or search for a topic, name or ORCID…', go: 'Search',
       h_map: 'Collaboration map', p_map: 'Co-publications between Lille researchers in the corpus. Size: number of works. Colour: structure.',
       h_trends: 'Trends and weak signals', p_trends: 'Topics whose recent frequency (last 3 years) clearly exceeds the previous 3 years. A high ratio at low volume is a weak signal, not a conclusion: it needs the full corpus to be read.',
@@ -49,7 +49,7 @@
       h_profile: 'My profile', h_eval: 'Alpha evaluation', p_eval: 'Ten test queries. For each, judge whether the people returned are relevant. The last query is an out-of-scope control: the right result is "not found".',
       foot: 'All fields · historical affiliations · unverified self-reports.',
       seed: 'Demo set: 15 PubMed neuro-urology articles from Lille. The full corpus arrives with the first harvest (GitHub Actions).',
-      corpus: (m) => `Corpus: ${m.n_works} works · ${m.n_researchers} researchers`,
+      corpus: (m) => `Corpus: ${m.n_works} works · ${m.n_researchers} profiles`,
       built: 'built', results: (n, g) => `${n} researcher${n > 1 ? 's' : ''} · concepts: ${g}`,
       relevance: 'of highest score', works_n: (n) => `${n} related work${n > 1 ? 's' : ''}`,
       notfound_t: 'Not found in the corpus', notfound_p: 'No work matches this query with the selected filters. Try fewer terms or change the filters.',
@@ -149,7 +149,7 @@
   }
 
   // ------------------------------------------------------------------ recherche
-  const ui = window.createAtlasUI({A, S, $, $, T, esc, resultCard, structChips, labChips, docLink, srcBadges, openDrawer});
+  const ui = window.createAtlasUI({A, S, $, $$, T, esc, resultCard, structChips, labChips, docLink, srcBadges, openDrawer});
   const runSearch = ui.search;
   const renderSearchChrome = ui.chrome;
 
@@ -166,7 +166,7 @@
       ${(p.projects || []).map((x) => `<p><strong>${esc(x.title)}</strong><br><span class="small">${esc(clip(x.text, 400))}</span></p>`).join('')}` : '';
     $('#dbody').innerHTML = `<h2 id="person-name">${esc(r.name)}</h2>
       <p class="small muted">${r.orcid ? 'ORCID' : S.lang === 'fr' ? 'Rapprochement par nom, homonymie possible' : 'Matched by name, possible homonyms'}</p>
-      ${r.co?.length ? `<a class="network-link" href="#/map/${encodeURIComponent(r.id)}">${S.lang === 'fr' ? 'Voir les collaborations' : 'View collaborations'} ↗</a>` : ''}
+      ${r.co?.length ? `<a class="network-link" href="#/map/${encodeURIComponent(r.id)}">${S.lang === 'fr' ? 'Voir les collaborations' : 'View collaborations'} →</a>` : ''}
       <div class="chips" style="margin-top:0">${structChips(r)}${labChips(r)}</div>
       <p class="small muted">${r.years ? esc(T('years')) + ' ' + esc(r.years[0]) + '–' + esc(r.years[1]) + ' · ' : ''}${esc(T('works_n', r.n || 0))}
       ${r.orcid ? ` · <a href="https://orcid.org/${esc(r.orcid)}" target="_blank" rel="noopener">${esc(T('open_orcid'))}</a>` : ''}</p>
@@ -325,7 +325,7 @@
         return `<div class="evq"><span style="flex:1"><a href="#" data-rid="${esc(x.rid)}">${esc(rr.name)}</a> <span class="muted small">${x.rel}%</span></span>
           <span class="rate" data-q="${q.id}" data-r="${esc(x.rid)}"><button class="up ${v === 1 ? 'on' : ''}">${esc(T('up'))}</button> <button class="down ${v === -1 ? 'on' : ''}">${esc(T('down'))}</button></span></div>`;
       }).join('');
-      return `<div class="card"><h3><button class="chip" data-find="${esc(text)}">↗</button> ${esc(text)}</h3>${rows || `<p class="muted small">${esc(T('none_found'))}</p>`}</div>`;
+      return `<div class="card"><h3><button class="chip" aria-label="${esc(T('go'))} · ${esc(text)}" data-find="${esc(text)}">→</button> ${esc(text)}</h3>${rows || `<p class="muted small">${esc(T('none_found'))}</p>`}</div>`;
     }).join('');
     $('#eval').innerHTML = `<div class="row" style="margin:0 0 6px"><label style="font-weight:600">${esc(T('rater'))}</label><input id="rater" value="${esc(rk)}" style="max-width:240px;font:inherit;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px">
       <button class="ghost" id="evexp">${esc(T('export_eval'))}</button><span class="muted small">${up + down} ${esc(T('rated'))} · ${up} ${esc(T('prec'))}</span></div>` + blocks;
@@ -337,6 +337,7 @@
   }
 
   // ------------------------------------------------------------------ routage et événements
+  let project, observatory;
   function applyI18n() {
     document.documentElement.lang = S.lang;
     $$('[data-i18n]').forEach((e) => (e.textContent = T(e.dataset.i18n)));
@@ -344,6 +345,7 @@
     $('#lang').textContent = S.lang === 'fr' ? 'EN' : 'FR';
     const m = S.corpus.meta;
     ui.labels();
+    if (S.corpus.observatory) $('[data-i18n="nav_trends"]').textContent = S.lang === 'fr' ? 'Observatoire' : 'Observatory';
     $('#corpusinfo').textContent = T('corpus', m) + (m.built ? ` · ${T('built')} ${m.built.slice(0, 10)}` : '');
     const sb = $('#seedbar'); sb.hidden = !m.seed; sb.textContent = m.seed ? T('seed') : '';
   }
@@ -351,7 +353,7 @@
   function route() {
     const h = location.hash.replace(/^#\/?/, '');
     const [view, ...rest] = h.split('/');
-    const v = ['search', 'map', 'trends', 'needs', 'profile', 'eval', 'about'].includes(view) ? view : 'search';
+    const v = ['search', 'project', 'map', 'trends', 'needs', 'profile', 'eval', 'about'].includes(view) ? view : 'search';
     $$('.view').forEach((s) => (s.hidden = s.id !== 'v-' + v));
     $$('#nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#/' + v));
     closeDrawer();
@@ -361,9 +363,10 @@
       try { const raw = rest.join('/'); q = raw.startsWith('?') ? raw : decodeURIComponent(raw); } catch { /* fragment mal formé */ }
       ui.restore(q);
     }
+    if (v === 'project') project.render();
     if (v === 'map') ui.map(rest[0]);
     if (v === 'about') ui.about();
-    if (v === 'trends') renderTrends();
+    if (v === 'trends') { observatory(); renderTrends(); }
     if (v === 'needs') renderNeeds();
     if (v === 'profile') renderProfile();
     if (v === 'eval') renderEval();
@@ -413,7 +416,11 @@
       document.querySelector('main').innerHTML = '<p class="warn">Corpus introuvable (data/corpus.json). Lancez le moissonnage ou tools/seed_from_mcp.py. Ouvrir via un serveur HTTP, pas file://.</p>';
       return;
     }
-    rebuild(); applyI18n(); renderWho(); bind(); ui.bind();
+    rebuild();
+    const tr = (fr, en) => S.lang === 'fr' ? fr : en;
+    project = window.createProjectUI({S, A, tr, esc, docLink, structChips, srcBadges});
+    observatory = window.createObservatory({data: S.corpus.observatory, tr, A, esc, docLink, startProject: project.start});
+    applyI18n(); renderWho(); bind(); ui.bind();
     $('#loading').hidden = true; $('main').hidden = false; route();
   }
   init();

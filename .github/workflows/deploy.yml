@@ -37,6 +37,10 @@ jobs:
           python -m unittest discover -s tests
           node --check site/app.js
           node tests/engine.cjs
+          node tests/consortium.cjs
+          node tests/project.cjs
+          node --check site/project-ui.js
+          node --check site/observatory.js
       - name: Sondage sans écriture
         if: github.event_name == 'workflow_dispatch' && !inputs.ingest
         env:

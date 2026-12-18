@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lille Research Atlas</title>
 <meta name="description" content="Explorer les travaux et les collaborations scientifiques à Lille, toutes disciplines confondues.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="stylesheet" href="style.css">
@@ -15,6 +16,7 @@
   <a class="brand" href="#/search"><img src="assets/icon.svg" alt=""> <span>Lille Research Atlas</span></a>
   <nav id="nav">
     <a href="#/search" data-i18n="nav_search"></a>
+    <a href="#/project" data-i18n="nav_project"></a>
     <a href="#/map" data-i18n="nav_map"></a>
     <a href="#/trends" data-i18n="nav_trends"></a>
     <a href="#/needs" data-i18n="nav_needs"></a>
@@ -41,6 +43,7 @@
           <textarea id="q" rows="2" maxlength="4000" data-i18n-ph="ph_q" aria-label="Recherche"></textarea>
           <button type="submit" class="primary" data-i18n="go"></button>
         </form>
+        <a class="project-link" href="#/project" data-i18n="project_link"></a>
         <div id="chips" class="chips"></div>
       </div>
     </div>
@@ -53,6 +56,11 @@
     <div id="results" aria-live="polite"></div>
   </section>
 
+  <section id="v-project" class="view" hidden>
+    <div id="project-form"></div>
+    <section id="project-brief" class="card" hidden aria-live="polite"></section>
+    <div id="project-results"></div>
+  </section>
   <section id="v-map" class="view" hidden>
     <h1 data-i18n="h_map"></h1>
     <p class="muted" data-i18n="p_map"></p>
@@ -61,6 +69,7 @@
   </section>
 
   <section id="v-trends" class="view" hidden>
+    <div id="history"></div>
     <h1 data-i18n="h_trends"></h1>
     <p class="muted" data-i18n="p_trends"></p>
     <div id="trends"></div>
@@ -101,6 +110,9 @@
 <script src="engine.js"></script>
 <script src="consortium.js"></script>
 <script src="meeting.js"></script>
+<script src="project.js"></script>
+<script src="project-ui.js"></script>
+<script src="observatory.js"></script>
 <script src="atlas.js"></script>
 <script src="app.js"></script>
 </body>

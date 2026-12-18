@@ -2,6 +2,30 @@
 
 Moteur de recherche et carte de la recherche lilloise, toutes disciplines, construit **exclusivement sur des sources publiques circonscrites** : trouver la bonne personne par requête en langage naturel, avec justification sourcée ; en sous-produit, tendances et signaux faibles. Idée : Xavier Biardeau. Interface FR/EN.
 
+## Atelier et observatoire
+
+Ouvrir `#/project` pour préciser la question, puis sélectionner deux pistes. Le sujet et la méthode sont recherchés séparément dans les notices locales. Un libellé de discipline exact sélectionne les travaux classés dans ce domaine. Les autres requêtes exigent tous les concepts dans une même notice. La rédaction utilise des modèles de phrases modifiables. L’objectif et le contexte cadrent la note. Aucune requête vers un modèle distant.
+
+Choisir une fiche de départ permet d’écarter les fiches partageant au moins une notice avec elle sur toute l’édition de partenaires. Une relation antérieure peut manquer au corpus. Le classement présente d’abord des travaux distincts, puis tient compte de la présence du sujet dans la fiche, des mots-clés partagés entre les deux références et du score lexical. Vérifier les contributions individuelles auprès des intéressés. Les sélections de l’atelier sont en mémoire et la note s’exporte en texte.
+
+L’observatoire `#/trends` utilise une série de titres indépendante de l’index de partenaires. HAL couvre les notices dont une structure répond à `structName_t:Lille`, par année de production. Les croisements comptent les doubles classements de notices. Les thèmes sont des expressions régulières explicites appliquées aux titres. Chaque part utilise comme dénominateur toutes les notices de l’année dans le périmètre choisi avant le filtre textuel. La variation est en points de pourcentage. Les écarts de dépôt, d’indexation et de couverture limitent les comparaisons. PubMed reste une série séparée.
+
+### Reconstruire l’édition privée
+
+Depuis la racine du dépôt, avec Python 3.12, lancer les commandes ci-dessous. Le fichier historique de la branche principale apporte les titres PubMed. Pour HAL seul, omettre la deuxième commande et l’option `--pubmed`. Le cache de collecte conserve chaque année validée. Utiliser un nouveau dossier de cache pour actualiser les données.
+
+```sh
+python -m ingest.run --sources pubmed,hal,ctgov --from 2025 --to 2025 --strict --only-dated --output ../annuel.json
+git show 94d30597832b5043b563f73808322ce3fc195717:site/data/corpus.json > ../historique.json
+python -m ingest.observatory --start 2020 --end 2025 --cache ../hal-cache --pubmed ../historique.json --output ../observatoire.json
+python -m tools.edition --corpus ../annuel.json --history ../observatoire.json --output ../Atlas-Lille
+python -m http.server 3000 --bind 127.0.0.1 --directory ../Atlas-Lille/site
+```
+
+Utiliser un dossier de sortie neuf hors du dépôt. Le HTML autonome, le ZIP et le dossier site incluent le corpus nominatif. Garder ces fichiers en accès privé. L’édition créée par cette commande est indépendante de la publication GitHub Pages. Le dépôt seul conserve le jeu de 15 articles et la vue de mots-clés.
+
+Tests complémentaires : `node tests/consortium.cjs` et `node tests/project.cjs`.
+
 ## Version autonome
 
 Pour essayer la démo, exécuter `python tools/standalone.py --output ../Atlas.html`, puis ouvrir le fichier dans Edge, Chrome, Firefox ou Safari récent. Le fichier contient les données compressées, la mise en page et le moteur. Il se consulte sans serveur. Seuls les liens vers les sources nécessitent Internet.

@@ -54,14 +54,15 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     $('#home').innerHTML=`<section class="summary"><div><strong>${n(m.n_works)}</strong> ${tr('travaux','works')}</div>
       <div><strong>${n(m.n_researchers)}</strong> ${tr('fiches de recherche','research profiles')}</div>
       <div><strong>${counts.size}</strong> ${tr('sources','sources')}</div>
-      <a href="#/about">${tr('À propos des données','About the data')} ↗</a></section>
+      <a href="#/about">${tr('À propos des données','About the data')} →</a></section>
       <div class="explore"><section><div class="section-title"><h2>${rows.length?heading:tr('Explorer les sujets','Browse topics')}</h2>
       <button class="text-btn" data-browse="">${tr('Tout voir','Browse all')} →</button></div>
-      ${rows.length ? rows.map(([f,c])=>`<button class="fieldrow" data-browse="${esc(f)}"><span>${esc(fieldLabel(f))}</span><span class="meter"><i style="width:${100*c/rows[0][1]}%"></i></span><b>${n(c)}</b><span>↗</span></button>`).join('') :
+      ${rows.length ? rows.map(([f,c])=>`<button class="fieldrow" data-browse="${esc(f)}"><span>${esc(fieldLabel(f))}</span><span class="meter"><i style="width:${100*c/rows[0][1]}%"></i></span><b>${n(c)}</b><span>→</span></button>`).join('') :
       S.queries.queries.slice(0,5).map(x=>`<button class="fieldrow" data-q="${esc(x[S.lang])}">${esc(x[S.lang])}</button>`).join('')}
       </section><section class="sourcebox"><h2>${tr('Sources du corpus','Corpus sources')}</h2>
-      ${ordered(counts).map(([s,c])=>`<button class="sourcerow" data-source="${esc(s)}"><i class="dot ${esc(s)}"></i>${esc(sources[s]||s)}<b>${n(c)}</b> ↗</button>`).join('')}
+      ${ordered(counts).map(([s,c])=>`<button class="sourcerow" data-source="${esc(s)}"><i class="dot ${esc(s)}"></i>${esc(sources[s]||s)}<b>${n(c)}</b> →</button>`).join('')}
       <p class="muted small">${tr('Un travail peut figurer dans plusieurs sources. Les affiliations correspondent aux dates des travaux.','A work may appear in multiple sources. Affiliations are historical.')}</p>
+      ${m.seed || !S.corpus.observatory ? '' : `<p><a href="#/trends">${tr('Cartographier les tendances','Map research trends')} · ${Object.keys(S.corpus.observatory.dates)[0]}–${Object.keys(S.corpus.observatory.dates).at(-1)} →</a></p>`}
       <a href="#/map">${tr('Explorer les collaborations','Explore collaborations')} →</a></section></div>`;
   }
   const accepts=w=>(!source||w.srcs.includes(source))&&(!field||(field==='?'?!w.disciplines?.length:w.disciplines?.includes(field)));
@@ -190,11 +191,11 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
   }
   function topics(){
     if(S.corpus.meta.years && S.corpus.meta.years[1]-S.corpus.meta.years[0]>=5)return false;
-    $('#v-trends h1').textContent=tr('Thèmes du corpus','Corpus topics');
-    $('#v-trends .muted').textContent=tr('Nombre de travaux portant chaque mot-clé. La période disponible ne permet pas de mesurer une évolution sur six ans.','Works tagged with each keyword. Six years are needed to measure change.');
+    $('#v-trends > h1').textContent=tr('Mots-clés du corpus de partenaires','Partner directory keywords');
+    $('#v-trends > .muted').textContent=tr('Nombre de travaux portant chaque mot-clé. La période disponible ne permet pas de mesurer une évolution sur six ans.','Works tagged with each keyword. Six years are needed to measure change.');
     const m=new Map();
     for(const w of S.corpus.works)for(const k of new Set(w.kw))if(k.length>2&&A.tokens(k).length)add(m,k);
-    $('#trends').innerHTML=ordered(m).slice(0,40).map(([k,c])=>`<button class="fieldrow topic" data-q="${esc(k)}"><span>${esc(k)}</span><b>${n(c)}</b> ↗</button>`).join('');
+    $('#trends').innerHTML=ordered(m).slice(0,40).map(([k,c])=>`<button class="fieldrow topic" data-q="${esc(k)}"><span>${esc(k)}</span><b>${n(c)}</b> →</button>`).join('');
     return true;
   }
   function about(){

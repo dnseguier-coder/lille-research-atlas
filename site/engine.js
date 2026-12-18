@@ -12,6 +12,9 @@
 
   // Dictionnaire FR -> EN (formes normalisées sans accents). Extensible : une ligne = un concept.
   const FR_EN = {
+    profond: ['deep'], stockage: ['storage'], inegalites: ['inequalities', 'inequality'], sociales: ['social'],
+    imagerie: ['imaging'], modelisation: ['modelling', 'modeling'], capteur: ['sensor'], capteurs: ['sensor', 'sensors'],
+    sociologie: ['sociology', 'sociological'], psychologie: ['psychology', 'psychological'],
     climat: ['climate'], climatique: ['climate'], environnement: ['environment', 'environmental'],
     energie: ['energy'], energies: ['energy'], donnees: ['data'], materiaux: ['materials'],
     eau: ['water'], chimie: ['chemistry'], physique: ['physics'], droit: ['law'], travail: ['labor', 'labour'],
@@ -32,7 +35,7 @@
     lithiase: ['stone', 'lithiasis'], incontinence: ['incontinence'], dysfonction: ['dysfunction'],
     erectile: ['erectile'], sexuelle: ['sexual'], sexuel: ['sexual'], trouble: ['disorder', 'dysfunction'],
     troubles: ['disorder', 'dysfunction'], mictionnel: ['voiding'], mictionnels: ['voiding'], urologie: ['urology'],
-    urologue: ['urology'], imagerie: ['imaging'], irm: ['mri', 'magnetic'], fonctionnelle: ['functional'],
+    urologue: ['urology'], irm: ['mri'], mri: ['irm'], fonctionnelle: ['functional'],
     cerebral: ['brain', 'cerebral'], cerveau: ['brain'], douleur: ['pain'], douleurs: ['pain'], pelvien: ['pelvic'],
     pelvienne: ['pelvic'], perinee: ['perineal', 'pelvic'], plancher: ['floor'], reeducation: ['rehabilitation'],
     chirurgie: ['surgery', 'surgical'], chirurgical: ['surgical'], essai: ['trial'], essais: ['trial', 'trials'],
@@ -66,7 +69,11 @@
   }
 
   function rawWords(s) { return norm(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1); }
-  function phrases(s) { return norm(s).replace(/\bnon[- ]?neuro(?:genic|gene|genes|genique)\b/g, 'nonneurogenic').replace(/\bsclerose en plaques\b/g, 'multiple sclerosis')
+  function phrases(s) { return norm(s)
+    .replace(/\b(ia|ai|intelligence artificielle)\b/g, 'artificial intelligence')
+    .replace(/\b(magnetic resonance imaging|imagerie par resonance magnetique)\b/g, 'mri')
+    .replace(/\btraitement (du|des|de) sign(al|aux)\b/g, 'signal processing')
+    .replace(/\bnon[- ]?neuro(?:genic|gene|genes|genique)\b/g, 'nonneurogenic').replace(/\bsclerose en plaques\b/g, 'multiple sclerosis')
     .replace(/\btoxine botuli(?:que|nique)\b/g, 'botulinum toxin'); }
   function tokens(s) { return rawWords(phrases(s)).filter((w) => !STOP.has(w)).map(stem); }
 
@@ -138,7 +145,7 @@
     opt = opt || {};
     const groups = queryGroups(query);
     if (!groups.length) return { groups, results: [], notFound: false, empty: true };
-    const need = groups.length <= 3 ? groups.length : Math.ceil(2 * groups.length / 3);
+    const need = opt.requireAll || groups.length <= 3 ? groups.length : Math.ceil(2 * groups.length / 3);
     if (groups.length > 32) return { groups, results: [], tooLong: true, notFound: false };
     const scored = [];
     const candidates = new Set();

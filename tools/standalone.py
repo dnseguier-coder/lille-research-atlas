@@ -2,6 +2,8 @@
 import argparse
 import base64
 import gzip
+import hashlib
+import re
 import json
 from pathlib import Path
 
@@ -20,9 +22,14 @@ def build(corpus, output):
         url = "data:image/svg+xml;base64," + base64.b64encode((SITE / asset).read_bytes()).decode()
         html, css = html.replace(asset, url), css.replace(asset, url)
     html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + css + '</style>')
-    for fn in ("engine.js", "consortium.js", "meeting.js", "atlas.js", "app.js"):
+    hashes = []
+    for fn in re.findall(r'<script src="([a-z-]+\.js)"></script>', html):
         js = (SITE / fn).read_text(encoding="utf-8")
+        digest = hashlib.sha256(js.encode()).digest()
+        hashes.append("'sha256-" + base64.b64encode(digest).decode() + "'")
         html = html.replace(f'<script src="{fn}"></script>', '<script>' + js + '</script>')
+    html = html.replace("script-src 'self'", "script-src " + " ".join(hashes))
+    html = html.replace("connect-src 'self'", "connect-src 'none'")
     html = html.replace('<body>', '<body><script type="application/octet-stream" id="payload">' + payload + '</script>')
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8")

@@ -1,5 +1,5 @@
 /* A project brief is assembled from verified person/work pairs in the public corpus. */
-window.createMeeting = ({S, A, esc, tr, docLink, accepts, person}) => {
+window.createMeeting = ({S, A, esc, tr, docLink, accepts, person, panelId = 'brief', persist = true}) => {
   const focuses = [
     {fr:'Délimiter une structure ou une lésion', en:'Outline a structure or lesion', re:/segment|delineat|contour/i, question:['Quelles annotations de référence faudrait-il obtenir ?', 'Which reference annotations would we need?']},
     {fr:'Classer ou prédire', en:'Classify or predict', re:/classif|predict|prédict|prognos/i, question:['Quelle cible prédire et sur quelle population la valider ?', 'What target should we predict, and in which population should we validate it?']},
@@ -9,12 +9,12 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person}) => {
   const method = /\b(ia|ai|deep learning|machine learning|neural networks?|reseaux? de neurones|artificial intelligence|intelligence artificielle|apprentissage profond)\b/i;
   let imagingWorks, query, picks, focus;
   const byId = () => S.wmap ||= new Map(S.corpus.works.map(w => [w.id,w]));
-  const panel = () => document.querySelector('#brief');
+  const panel = () => document.getElementById(panelId);
   const selectedFocus = () => focuses[focus];
   function start(q) {
     if (q !== query) {
       query = q; picks = []; focus = -1;
-      try {
+      if (persist) try {
         const saved = JSON.parse(sessionStorage.getItem('atlas-meeting') || 'null');
         if (saved?.q === q && Array.isArray(saved.picks)) {
           picks = saved.picks.filter(p => byId().get(p.w)?.authors.includes(p.r));
@@ -25,7 +25,7 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person}) => {
     render();
   }
   function save() {
-    try { sessionStorage.setItem('atlas-meeting', JSON.stringify({q:query,picks,focus})); } catch {}
+    if (persist) try { sessionStorage.setItem('atlas-meeting', JSON.stringify({q:query,picks,focus})); } catch {}
     render();
   }
   function render() {
@@ -63,6 +63,7 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person}) => {
     const questions=new Set(picks.map(p=>p.question).filter(Boolean));
     lines.push(...questions,tr('Quel premier résultat permettrait de décider de poursuivre ?', 'Which initial result would justify proceeding?'),
       tr('Qui peut porter ce premier essai, et de quelles données ou ressources aura-t-on besoin ?', 'Who could lead this pilot, and which data or resources would we need?'));
+    lines.push('', tr('Vérifier les identités, les contributions et la disponibilité. Les liens ne couvrent que cette édition.', 'Verify identities, contributions and availability. Links cover this edition only.'));
     return lines.join('\n');
   }
   function click(e,refresh) {
