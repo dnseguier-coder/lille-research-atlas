@@ -2,13 +2,20 @@
 
 Moteur de recherche et carte de la recherche lilloise, toutes disciplines, construit **exclusivement sur des sources publiques circonscrites** : trouver la bonne personne par requête en langage naturel, avec justification sourcée ; en sous-produit, tendances et signaux faibles. Idée : Xavier Biardeau. Interface FR/EN.
 
-## Atelier et observatoire
+## Atelier, réseau et observatoire
 
-Ouvrir `#/project` pour préciser la question, puis sélectionner deux pistes. Le sujet et la méthode sont recherchés séparément dans les notices locales. Un libellé de discipline exact sélectionne les travaux classés dans ce domaine. Les autres requêtes exigent tous les concepts dans une même notice. La rédaction utilise des modèles de phrases modifiables. L’objectif et le contexte cadrent la note. Aucune requête vers un modèle distant.
+1. Dans `#/project`, commencer par une question libre ou un sujet court. Le bouton de repérage propose des groupes de mots attestés dans le corpus. On choisit le sujet, une méthode facultative et une fiche de départ. Le modèle de phrase reste modifiable. Sans méthode, une édition avec index MiniLM suggère des mots-clés accompagnés de leurs publications.
+2. Examiner chaque recommandation. Les filtres permettent d’écarter les notices communes connues, de restreindre les candidats aux fiches avec ORCID ou d’inclure les signatures incomplètes. On peut retenir plusieurs méthodes dans la même note de réunion. Changer de sujet réinitialise la sélection.
+3. Dans `#/map`, explorer les contacts par un intermédiaire ou chercher un chemin vers un nom ou un ORCID. Le dessin affiche huit voisins au maximum et la liste dépliable donne toutes les références retenues. Une option isole les personnes dont les disciplines renseignées ne se recouvrent pas avec celles du point de départ. Les affiliations datent de la publication.
+4. Dans `#/trends`, examiner une discipline, un croisement, un thème, une expression en hausse ou un filtre libre. Choisir une case pour accéder aux titres, aux fiches disponibles et à l’atelier. L’export CSV porte sur la sélection appliquée, avec les effectifs et les dénominateurs. Les colonnes de parts utilisent le point décimal.
+5. Pour tester avec des chercheurs, les avis de l’atelier restent dans la mémoire de l’onglet. Chaque changement de question, de fiche ou de filtre suivi d'un nouveau classement ouvre une nouvelle série. L’export JSON contient le numéro de série, les rangs, les avis et les identifiants des fiches et notices. Il permet de retrouver des personnes et doit rester privé. La note de réunion inclut le texte du projet.
 
-Choisir une fiche de départ permet d’écarter les fiches partageant au moins une notice avec elle sur toute l’édition de partenaires. Une relation antérieure peut manquer au corpus. Le classement présente d’abord des travaux distincts, puis tient compte de la présence du sujet dans la fiche, des mots-clés partagés entre les deux références et du score lexical. Vérifier les contributions individuelles auprès des intéressés. Les sélections de l’atelier sont en mémoire et la note s’exporte en texte.
+### Interpréter les résultats
 
-L’observatoire `#/trends` utilise une série de titres indépendante de l’index de partenaires. HAL couvre les notices dont une structure répond à `structName_t:Lille`, par année de production. Les croisements comptent les doubles classements de notices. Les thèmes sont des expressions régulières explicites appliquées aux titres. Chaque part utilise comme dénominateur toutes les notices de l’année dans le périmètre choisi avant le filtre textuel. La variation est en points de pourcentage. Les écarts de dépôt, d’indexation et de couverture limitent les comparaisons. PubMed reste une série séparée.
+- **Atelier.** Le sujet et la méthode exigent chacun la présence des concepts dans une même notice ou un libellé de discipline exact. La recherche « traitement du signal » exige l’expression française ou anglaise. Les deux ensembles de travaux peuvent être différents. Le classement retient jusqu’à trois références par fiche et compare les travaux par similarité cosinus des vecteurs quand ils sont disponibles. Il intègre également les indices lexicaux du contexte et de la question, les mots-clés communs, le score lexical de méthode et la couverture du sujet. Une référence distincte passe avant les répétitions. La pertinence scientifique, le rôle et la disponibilité restent à confirmer.
+- **Historique.** Les signatures locales sont reliées aux fiches actuelles par ORCID commun ou par nom complet normalisé unique et sans conflit détecté. Les initiales seules ne suffisent pas. Une notice historique et une fiche peuvent être attribuées à des homonymes. Les archives HAL et PubMed peuvent décrire un même travail. Une relation absente du corpus peut exister. Les chemins utilisent au plus quatre liens de cosignature, excluent les essais et évitent les signatures incomplètes comme intermédiaires. Le classement à deux liens additionne les inverses du nombre de voisins de chaque intermédiaire commun.
+- **Observatoire.** HAL couvre les titres répondant à `structName_t:Lille` par année de production. Les croisements mesurent le double classement des notices. Les thèmes reposent sur un lexique français et anglais. La vue exploratoire extrait jusqu’à vingt expressions de deux mots après filtrage de termes génériques. Elle exige une hausse de part et douze titres récents au minimum, avec au moins deux années représentées en mode triennal. Les formulations, langues et variantes restent distinctes. Les séries HAL et PubMed sont traitées séparément.
+- **Comparaison.** On divise la somme des effectifs d’une période par le volume total de la même période, après les filtres de discipline et type, avant le filtre textuel. On affiche le changement en points de pourcentage. Une année sans dénominateur empêche la comparaison de la période. Les pratiques de dépôt et les délais d’indexation peuvent influer sur les variations. Les hausses sont descriptives.
 
 ### Reconstruire l’édition privée
 
@@ -24,7 +31,37 @@ python -m http.server 3000 --bind 127.0.0.1 --directory ../Atlas-Lille/site
 
 Utiliser un dossier de sortie neuf hors du dépôt. Le HTML autonome, le ZIP et le dossier site incluent le corpus nominatif. Garder ces fichiers en accès privé. L’édition créée par cette commande est indépendante de la publication GitHub Pages. Le dépôt seul conserve le jeu de 15 articles et la vue de mots-clés.
 
-Tests complémentaires : `node tests/consortium.cjs` et `node tests/project.cjs`.
+### Ajouter l’historique des signatures et la comparaison multilingue
+
+Ces deux options sont indépendantes. Les commandes suivantes utilisent les deux séries de titres ci-dessus et un environnement Python 3.12. Le modèle [MiniLM multilingue](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) est téléchargé en local à une révision fixée. Les empreintes des fichiers sont contrôlées avant le calcul sur CPU. Les textes restent locaux.
+
+```sh
+python -m ingest.links --cache ../signatures --source hal --start 2020 --end 2024
+python -m ingest.links --cache ../signatures --source pubmed --start 2020 --end 2024
+python -m pip install numpy==2.3.5 tokenizers==0.22.1 onnxruntime==1.23.2
+mkdir -p ../minilm
+base=https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+curl -fL "$base/onnx/model_quint8_avx2.onnx" -o ../minilm/model.onnx
+curl -fL "$base/tokenizer.json" -o ../minilm/tokenizer.json
+python -m tools.embeddings --corpus ../annuel.json --model ../minilm --output ../vecteurs.json
+python -m tools.edition --corpus ../annuel.json --history ../observatoire.json --signatures ../signatures --vectors ../vecteurs.json --output ../Atlas-Lille-Plus
+```
+
+Le calcul porte sur les 128 premiers jetons du titre, des huit premiers mots-clés et du résumé disponibles, pris ensemble. Les vecteurs de 384 dimensions sont quantifiés sur 8 bits signés. La construction vérifie la correspondance avec le fichier annuel. L’atelier compare localement ces vecteurs de publications. La question libre est traitée par des règles lexicales. Cette édition ne fournit ni modèle génératif ni contrôle d’accès institutionnel.
+
+### Contrôles de l’édition
+
+```sh
+python -m unittest discover -s tests
+for script in tests/*.cjs; do node "$script"; done
+node tools/compare.cjs ../Atlas-Lille-Plus/site/data/corpus.json
+node tools/backtest.cjs ../signatures
+```
+
+- `compare.cjs` fait varier le sujet à méthode constante. La diversité des cinq premiers résultats mesure la sensibilité du classement. Pour juger la pertinence, utiliser des questions et avis de chercheurs.
+- `backtest.cjs` utilise uniquement les noms complets normalisés des signatures locales HAL, indépendamment du répertoire 2025. Avec les liens 2020–2022, il propose cinq noms jamais associés à la fiche dans cette fenêtre. Il vérifie ensuite si au moins un nom apparaît dans une nouvelle cosignature 2023–2024. Les identifiants HAL et les DOI déjà vus sont écartés du jeu de vérification. La comparaison locale utilise les mêmes candidats triés par nombre de voisins. La mesure porte sur toutes les fiches ayant cinq suggestions, y compris les personnes qui ne republient pas. Les doublons, homonymes et collaborations déjà engagées limitent l’interprétation.
+- Sur la collecte de travail de décembre 2026, 1 245 fiches sur 7 644 satisfont ce critère (16,3 %), contre 563 (7,4 %) avec le tri local par degré. Il s’agit d’un contrôle rétrospectif des contacts par intermédiaire. Il ne valide pas les transferts de méthodes.
+- Le test d’interface optionnel utilise Playwright Python et Chromium. Avec l’édition complète 2025 et ses archives, lancer `python tests/browser_private.py ../Atlas-Lille-Plus/Atlas.html --chromium /usr/bin/chromium`. Le scénario intercepte uniquement le chargement du HTML, coupe le réseau puis vérifie les parcours, les téléchargements et le passage en anglais.
 
 ## Version autonome
 
@@ -51,7 +88,7 @@ L’interface recherche un thème, un nom ou un ORCID et filtre par structure, s
 | theses.fr, Pépite, ANR, CORDIS, brevets, annuaires de labos | non implémenté (`ingest/sources/todo.py`) |
 | Connexion ORCID | **simulée** (format + clé de contrôle). OAuth réel = étape suivante |
 | Données déclarées | stockées dans le navigateur ; partage par export/import JSON |
-| Embeddings sémantiques, réponse rédigée par LLM | non inclus (v0 lexical) |
+| Comparaison sémantique de publications | MiniLM local facultatif, sans génération de réponse |
 
 Le corpus fourni (`site/data/corpus.json`) est un **jeu de démonstration** : 15 articles PubMed de neuro-urologie (`data/seed/`). Une bannière l'indique tant que le premier moissonnage n'a pas eu lieu.
 

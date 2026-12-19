@@ -151,12 +151,20 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     if($('#more'))$('#more').onclick=()=>{limit+=15;search(q,false,true);};
   }
 
-  function map(id){
+  let prior = true;
+  function map(id,destination){
     const rs=S.corpus.researchers;
     let r=S.R.get(id);
     if(!r)r=rs.find(x=>x.co.length>=6 && new Set([x.id,...x.co.map(([k])=>k)].map(k=>names.get(k))).size===x.co.length+1 && x.co.every(([k])=>names.get(k).split(' ')[0].length>1))||rs.find(x=>x.co.length)||rs[0];
     if(!r)return;
-    const co=r.co.filter(([k])=>S.R.has(k));
+    const links = [...S.graph.neighbours(r.id,prior)]
+      .filter(([key])=>!S.graph.partial.has(key))
+      .sort((a,b)=>b[1].length-a[1].length);
+    const co = links.slice(0,8).map(([key,docs])=>[key,docs.length]);
+    S.networkUI.controls(r.id,prior,destination,(enabled,value)=>{
+      prior=enabled;
+      map(r.id,value);
+    });
     $('#maptools').innerHTML=`<form id="mapform"><label for="mapname">${tr('Centrer sur','Focus on')}</label>
       <input id="mapname" list="suggest" autocomplete="off" value="${esc(r.name)}"><datalist id="suggest"></datalist>
       <button class="primary">${tr('Explorer','Explore')}</button><button type="button" class="ghost" data-rid="${esc(r.id)}">${tr('Voir la fiche','View profile')}</button></form>
@@ -182,12 +190,27 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
       const short=s=>s.length>26?s.slice(0,25)+'…':s;
       return `<g class="node ${center?'central':''}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(p.name)}" ${center?'data-rid':'data-center'}="${esc(p.id)}"><title>${esc(p.name)}</title>
       <rect x="-123" y="-43" width="246" height="86" rx="12"/><text text-anchor="middle" y="-13">${esc(short(line1))}</text><text text-anchor="middle" y="7" font-weight="600">${esc(short(line2))}</text>
-      <text class="caption" text-anchor="middle" y="29">${center?T('works_n',p.n):n(count)+' '+tr(count===1?'travail commun':'travaux communs',count===1?'shared work':'shared works')}</text></g>`;
+      <text class="caption" text-anchor="middle" y="29">${center?n(links.length)+' '+tr('liens','links'):n(count)+' '+tr(count===1?'notice commune':'notices communes',count===1?'shared record':'shared records')}</text></g>`;
     };
     $('#mapsvg').innerHTML=groups.map(({x,y,count})=>`<path d="M450 280 Q${x<450?315:585} ${y} ${x} ${y}" fill="none" stroke="#88adc3" stroke-width="${Math.min(7,1+Math.sqrt(count))}"/>`).join('')+
       groups.map(({x,y,count,p})=>label(p,x,y,false,count)).join('')+label(r,450,280,true);
-    $('#maplegend').innerHTML=`<p>${co.length ? tr('Jusqu’à huit coauteurs. Cliquez sur un nom pour recentrer la carte.','Up to eight co-authors. Select a name to centre the map.') : tr('Aucun coauteur local identifié.','No local co-author found.')}</p>`+
+    $('#maplegend').innerHTML=`<p>${co.length ? tr('Huit liens au maximum sur la carte. Cliquez sur un nom pour recentrer la carte.','Up to eight co-authors. Select a name to centre the map.') : tr('Aucun lien avec un nom complet repéré.','No local co-author found.')}</p>`+
       groups.map(({p,count})=>`<button class="ghost" data-center="${esc(p.id)}">${esc(p.name)} · ${count}</button>`).join('');
+    if (links.length) {
+      const details = document.createElement('details');
+      details.className='map-list';
+      details.innerHTML=`<summary>${tr('Tous les liens et leurs sources','All links and sources')} · ${links.length}</summary>`;
+      details.ontoggle=()=>{
+        if (!details.open || details.querySelector('ul')) return;
+        const rows=links.map(([key,docs])=>`<li><button class="text-btn" data-rid="${esc(key)}">${esc(S.R.get(key).name)}</button>
+          · ${docs.length} <details><summary>${tr('Références','References')}</summary>
+          ${docs.map(doc=>`<p>${esc(doc.year)} · ${docLink(doc)}</p>`).join('')}</details></li>`);
+        details.insertAdjacentHTML('beforeend',`<ul>${rows.join('')}</ul>`);
+      };
+      $('#maplegend').append(details);
+    }
+    $('#v-map .muted').textContent=tr('Liens entre fiches du répertoire. Les archives peuvent contenir des doublons HAL et PubMed et des homonymes. Les signatures incomplètes sont écartées des voisins.',
+      'Links between directory profiles. Archives may include duplicate records and namesakes. Partial names are excluded from neighbours.');
   }
   function topics(){
     if(S.corpus.meta.years && S.corpus.meta.years[1]-S.corpus.meta.years[0]>=5)return false;
@@ -207,6 +230,12 @@ window.createAtlasUI = ({A,S,$,$$,T,esc,resultCard,structChips,labChips,docLink,
     <p>${tr('Les fiches réunissent les travaux associés à une affiliation locale. Les personnes sans ORCID sont rapprochées par nom complet. Des doublons et des homonymes restent possibles. Le score compare les correspondances textuelles au premier résultat. Il ne mesure pas la compétence.','Profiles group works with a local affiliation. Matching by name may split or confuse people. A score measures text matches relative to the first result, not expertise.')}</p>
     <p>${tr('La discipline vient de la source. Une structure reflète une affiliation observée lors des travaux. Les essais sont datés par leur début. Les responsables globaux ne sont pas forcément des investigateurs du site lillois.','Fields come from source records. Affiliations are historical. Trials use start dates and global officials may not be site investigators.')}</p>
     <p>${tr('Recherche lexicale en français et anglais. Jusqu’à trois concepts, chacun doit apparaître dans un même travail. Au-delà, au moins deux tiers sont requis. Les négations et les rôles professionnels sont mal interprétés. Vérifiez le lien d’origine avant tout contact.','French and English keyword search. One work must match all of up to three concepts, or at least two thirds for longer queries. Negations and professional roles are unreliable. Check the original source.')}</p>
+    ${S.semantic ? `<h2>${tr('Suggestions de l’atelier','Workshop suggestions')}</h2>
+    <p>${tr('MiniLM multilingue a encodé les titres, des mots-clés et le début des résumés disponibles. L’atelier compare localement ces représentations entre publications. La question et le contexte apportent des indices lexicaux. Les suggestions de transfert de méthode demandent une validation scientifique.',
+      'Multilingual MiniLM encoded titles, keywords and available abstract excerpts. The workshop compares publication vectors locally. Question and context contribute keyword matches. Method transfers require scientific review.')}</p>` : ''}
+    ${S.corpus.prior ? `<h2>${tr('Réseau des signatures','Co-authorship network')} · ${esc(S.graph.period)}</h2>
+    <p>${n(S.corpus.prior.rows.length)} ${tr('notices antérieures reliées par ORCID ou par nom complet unique dans le répertoire. Les archives peuvent contenir des doublons HAL et PubMed. Les signatures sans fiche dans le répertoire restent hors de la carte. La carte exclut les essais. L’absence de lien observé ne suffit pas à établir une collaboration nouvelle.',
+      'earlier records linked by matching ORCID or unique full name in this directory. HAL and PubMed may overlap. The map excludes authors absent from this directory and clinical trials. An unobserved link does not establish a new collaboration.')}</p>` : ''}
     <h2>${tr('Données locales','Local data')}</h2>
     <p>${tr('Version de travail privée. Les recherches sont traitées dans ce navigateur et peuvent rester dans son historique. Les profils, besoins et évaluations sont stockés sur cet appareil. Ne saisissez aucune information confidentielle ni donnée de patient. Un export contient vos textes. Les liens externes ouvrent les sites d’origine.','Private working copy. Searches run locally and may remain in history. Profiles and ratings are saved on this device. Do not enter patient data or confidential information. Exports include your text. External links open source websites.')}</p>
     <button class="ghost" id="erase">${tr('Effacer mes données locales','Erase my local data')}</button>`;

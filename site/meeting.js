@@ -7,13 +7,14 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person, panelId = 'bri
   ];
   const modality = /\b(mri|irm|mr imag\w*|magnetic resonance|resonance magnetique)\b/i;
   const method = /\b(ia|ai|deep learning|machine learning|neural networks?|reseaux? de neurones|artificial intelligence|intelligence artificielle|apprentissage profond)\b/i;
-  let imagingWorks, query, picks, focus;
+  let imagingWorks, query, group, picks, focus;
   const byId = () => S.wmap ||= new Map(S.corpus.works.map(w => [w.id,w]));
   const panel = () => document.getElementById(panelId);
   const selectedFocus = () => focuses[focus];
-  function start(q) {
-    if (q !== query) {
-      query = q; picks = []; focus = -1;
+  function start(q, key=q) {
+    query = q;
+    if (key !== group) {
+      group = key; picks = []; focus = -1;
       if (persist) try {
         const saved = JSON.parse(sessionStorage.getItem('atlas-meeting') || 'null');
         if (saved?.q === q && Array.isArray(saved.picks)) {
@@ -36,11 +37,11 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person, panelId = 'bri
       '<details><summary>'+tr('Lire la note et les questions proposées','Read the brief and suggested questions')+'</summary><pre class="meeting-note">'+esc(note())+'</pre></details>'+
       '<button class="primary" data-note>'+tr('Télécharger ma note de réunion','Download meeting brief')+'</button>';
   }
-  function picker(w, ids, role='') {
+  function picker(w, ids, role='', support=null) {
     if (!ids.length || !w || w.declared) return '';
     return '<div class="meeting-pick"><label>'+tr('Interlocuteur à explorer','Potential collaborator')+
       ' <select>'+ids.map(id=>'<option value="'+esc(id)+'">'+esc(S.R.get(id)?.name || id)+'</option>').join('')+'</select></label> '+
-      '<button class="ghost" data-pick="'+esc(w.id)+'" data-role="'+esc(role)+'">'+tr('Retenir pour la réunion','Add to meeting')+'</button></div>';
+      '<button class="ghost" data-pick="'+esc(w.id)+'" data-role="'+esc(role)+'" data-support="'+esc(support?.id || '')+'">'+tr('Retenir pour la réunion','Add to meeting')+'</button></div>';
   }
   function note() {
     const lines = [tr('Première réunion de recherche','First research meeting'), '',query,''];
@@ -48,15 +49,19 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person, panelId = 'bri
     lines.push('Lille Research Atlas · '+years,'');
     for (const p of picks) {
       const w=byId().get(p.w);
-      lines.push(S.R.get(p.r).name, w.title+' ('+w.year+')', w.url || w.doi || '');
+      const person=S.R.get(p.r);
+      lines.push(person.name,person.orcid ? 'https://orcid.org/'+person.orcid : tr('Identité à vérifier','Check identity'), w.title+' ('+w.year+')', w.url || w.doi || '');
+      const support=byId().get(p.support);
+      if (support && support!==w) lines.push(tr('Référence rapprochée par MiniLM','Related paper identified by MiniLM')+' · '+support.title, support.url);
       if(p.role) lines.push(tr('Contribution à explorer','Contribution to explore')+' · '+p.role);
       lines.push(tr('À demander','Ask')+' · '+tr('Quelle a été votre contribution à ce travail et quelle partie serait transposable à notre projet ?', 'What was your contribution to this work and which part could transfer to our project?'),'');
     }
     const ids = [...new Set(picks.map(p=>p.r))];
     for (let i=0;i<ids.length;i++) for (const other of ids.slice(i+1)) {
       const a=S.R.get(ids[i]), b=S.R.get(other);
-      const common=a.works.map(id=>byId().get(id)).find(w=>w?.authors.includes(other));
-      lines.push(a.name+' / '+b.name, common ? tr('Travail commun dans le corpus','Shared work in the corpus')+' · '+common.title+' '+(common.url||'') :
+      const common=a.works.map(id=>byId().get(id)).find(w=>w?.authors.includes(other)) || S.graph.neighbours(a.id).get(b.id)?.[0];
+      lines.push(a.name+' / '+b.name+' · '+S.graph.period, common ? tr('Travail commun dans le corpus','Shared work in the corpus')+' · '+common.year+' · '+common.title+' '+(common.url||'') +
+        (common.prior ? tr(' (archive, vérifier les identités)',' (archive, check identities)') : '') :
         tr('Aucun travail commun repéré dans cette édition. Leur complémentarité reste à discuter.','No shared work found in this edition. Discuss how the contributions could fit together.'),'');
     }
     lines.push(tr('Décisions pour le premier échange','Decisions for the first meeting'));
@@ -82,7 +87,7 @@ window.createMeeting = ({S, A, esc, tr, docLink, accepts, person, panelId = 'bri
     else {
       const w=el.dataset.pick, r=el.parentElement.querySelector('select').value;
       const role=el.dataset.role, question=selectedFocus() ? tr(...selectedFocus().question) : '';
-      if (byId().get(w)?.authors.includes(r) && !picks.some(p=>p.w===w && p.r===r && p.role===role)) picks.push({w,r,role,question});
+      if (byId().get(w)?.authors.includes(r) && !picks.some(p=>p.w===w && p.r===r && p.role===role)) picks.push({w,r,role,question,support:el.dataset.support});
     }
     save();
   }

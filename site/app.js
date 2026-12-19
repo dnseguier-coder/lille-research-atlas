@@ -165,18 +165,34 @@
       <div class="chips">${[...list(p.kw), ...list(p.methods), ...list(p.platforms)].map((k) => `<span class="chip decl">${esc(k)}</span>`).join('')}</div>
       ${(p.projects || []).map((x) => `<p><strong>${esc(x.title)}</strong><br><span class="small">${esc(clip(x.text, 400))}</span></p>`).join('')}` : '';
     $('#dbody').innerHTML = `<h2 id="person-name">${esc(r.name)}</h2>
-      <p class="small muted">${r.orcid ? 'ORCID' : S.lang === 'fr' ? 'Rapprochement par nom, homonymie possible' : 'Matched by name, possible homonyms'}</p>
-      ${r.co?.length ? `<a class="network-link" href="#/map/${encodeURIComponent(r.id)}">${S.lang === 'fr' ? 'Voir les collaborations' : 'View collaborations'} →</a>` : ''}
+      <p class="small muted">${r.orcid ? 'ORCID' : S.graph.partial.has(rid) ? (S.lang === 'fr' ? 'Signature incomplète · identité à vérifier' : 'Partial name · check identity') : S.lang === 'fr' ? 'Rapprochement par nom, homonymie possible' : 'Matched by name, possible homonyms'}</p>
+      ${!r.declared ? `<a class="network-link" href="#/map/${encodeURIComponent(r.id)}">${S.lang === 'fr' ? 'Voir les collaborations' : 'View collaborations'} →</a>` : ''}
       <div class="chips" style="margin-top:0">${structChips(r)}${labChips(r)}</div>
       <p class="small muted">${r.years ? esc(T('years')) + ' ' + esc(r.years[0]) + '–' + esc(r.years[1]) + ' · ' : ''}${esc(T('works_n', r.n || 0))}
       ${r.orcid ? ` · <a href="https://orcid.org/${esc(r.orcid)}" target="_blank" rel="noopener">${esc(T('open_orcid'))}</a>` : ''}</p>
       ${decl}
       ${(r.topics || []).length ? `<h2>${esc(T('topics'))}</h2><div class="chips">${r.topics.map(([t, n]) => `<button class="chip" data-q="${esc(t)}">${esc(t)} · ${n}</button>`).join('')}</div>` : ''}
-      ${works.length ? `<h2>${esc(T('works'))}</h2><ul>${works.map((w) => `<li>${srcBadges(w)}${docLink(w)}<br><span class="muted small">${esc([w.year, w.venue].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>` : ''}
+      ${works.length ? `<h2>${esc(T('works'))}</h2><ul>${works.map((w) => `<li>${srcBadges(w)}${docLink(w)}<br><span class="muted small">${esc([w.year, w.venue].filter(Boolean).join(' · '))}</span>
+      ${S.semantic ? `<details data-similar="${esc(w.id)}"><summary>${S.lang==='fr'?'Travaux proches d’autres équipes':'Related work by other authors'}</summary></details>`:''}</li>`).join('')}</ul>` : ''}
+      ${S.networkUI.history(r.id)}
       ${co ? `<h2>${esc(T('coauthors'))}</h2><ul>${co}</ul>` : ''}`;
+    for (const section of $$('#dbody [data-similar]')) section.ontoggle = () => {
+      if (section.open && !section.querySelector('.similar')) {
+        section.insertAdjacentHTML('beforeend',S.networkUI.similar(wmap.get(section.dataset.similar)));
+      }
+    };
+    if ($('#drawer').hidden) drawerTrigger = document.activeElement;
+    for (const element of $$('main,header,footer')) element.inert = true;
     $('#drawer').hidden = false; $('#scrim').hidden = false; $('#drawer').scrollTop = 0; $('#dclose').focus();
   }
-  const closeDrawer = () => { $('#drawer').hidden = true; $('#scrim').hidden = true; };
+  function closeDrawer() {
+    if ($('#drawer').hidden) return;
+    $('#drawer').hidden = true;
+    $('#scrim').hidden = true;
+    for (const element of $$('main,header,footer')) element.inert = false;
+    drawerTrigger?.focus({preventScroll:true});
+  }
+  let drawerTrigger;
 
   // ------------------------------------------------------------------ carte
   // ------------------------------------------------------------------ tendances
@@ -364,7 +380,7 @@
       ui.restore(q);
     }
     if (v === 'project') project.render();
-    if (v === 'map') ui.map(rest[0]);
+    if (v === 'map') ui.map(rest[0],rest[1]);
     if (v === 'about') ui.about();
     if (v === 'trends') { observatory(); renderTrends(); }
     if (v === 'needs') renderNeeds();
@@ -378,6 +394,13 @@
         e.preventDefault();
         $('#qform').requestSubmit();
       }
+    };
+    $('.project-link').onclick = e => {
+      const phrase = $('#q').value.trim();
+      if (!phrase) return;
+      e.preventDefault();
+      if (phrase.length<=160 && A.queryGroups(phrase).length<=4) project.start(phrase);
+      else project.start('', '', phrase.slice(0,1000));
     };
     $('#qform').onsubmit = (e) => { e.preventDefault(); runSearch($('#q').value, true); };
     $('#lang').onclick = () => { S.lang = S.lang === 'fr' ? 'en' : 'fr'; LS.set('lang', S.lang); applyI18n(); route(); };
@@ -416,10 +439,13 @@
       document.querySelector('main').innerHTML = '<p class="warn">Corpus introuvable (data/corpus.json). Lancez le moissonnage ou tools/seed_from_mcp.py. Ouvrir via un serveur HTTP, pas file://.</p>';
       return;
     }
+    S.graph = window.Discovery.graph(S.corpus);
+    S.semantic = window.Discovery.semantic(S.corpus);
     rebuild();
     const tr = (fr, en) => S.lang === 'fr' ? fr : en;
+    S.networkUI = window.createNetworkUI({S,A,tr,esc,docLink});
     project = window.createProjectUI({S, A, tr, esc, docLink, structChips, srcBadges});
-    observatory = window.createObservatory({data: S.corpus.observatory, tr, A, esc, docLink, startProject: project.start});
+    observatory = window.createObservatory({data: S.corpus.observatory, tr, A, esc, docLink, startProject: project.start, recordAuthors:(source,id)=>S.networkUI.authors(S.graph.records.get((source==="hal"?"hal:":"pmid:")+id))});
     applyI18n(); renderWho(); bind(); ui.bind();
     $('#loading').hidden = true; $('main').hidden = false; route();
   }

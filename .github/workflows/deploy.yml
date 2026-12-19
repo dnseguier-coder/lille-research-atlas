@@ -35,12 +35,11 @@ jobs:
       - name: Tests hors réseau
         run: |
           python -m unittest discover -s tests
-          node --check site/app.js
+          for script in site/*.js tools/*.cjs; do node --check "$script"; done
           node tests/engine.cjs
           node tests/consortium.cjs
           node tests/project.cjs
-          node --check site/project-ui.js
-          node --check site/observatory.js
+          node tests/discovery.cjs
       - name: Sondage sans écriture
         if: github.event_name == 'workflow_dispatch' && !inputs.ingest
         env:

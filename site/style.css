@@ -260,3 +260,69 @@ summary {cursor:pointer;color:var(--teal)}
   #matrix tr>:first-child {font-size:12px;width:110px;min-width:110px;padding:6px}
   #v-project .outside {min-height:0}
 }
+
+/* Atelier, notices liées et preuves de collaboration */
+.idea,.archive,#map-path,.map-list,.similar,.period-panel {
+  background:white;border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0;
+}
+.idea>summary,.archive>summary,.map-list>summary {font-weight:600}
+.idea textarea,#path-name {border:1px solid #afc4ce;border-radius:8px;color:var(--ink);width:100%;padding:10px 12px;font:400 16px/1.5 var(--sans)}
+.idea textarea {margin:14px 0 8px;resize:vertical}
+#concepts h3 {margin-top:16px}
+#project-results,.map-list,.similar,#obs-detail {overflow-wrap:anywhere}
+.lead-filters {display:flex;flex-wrap:wrap;gap:6px 16px}
+#v-project .outside {gap:6px;min-height:26px;font-size:13px;font-weight:500;cursor:pointer}
+#v-project .outside input {margin:0}
+.suggestion {margin:14px 0;padding:14px 0;border-top:1px solid var(--line)}
+.suggestion>div {margin-top:7px;font-size:14px}
+.suggestion .chip,.idea .chip,.leads .chip {max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.bridge-link {display:inline-block;font-size:14px;margin:14px 0 4px;font-weight:600;text-decoration:none}
+.bridge-link:hover {text-decoration:underline}
+.semantic-note,.period-summary {background:#e5f2ef;border-left:3px solid #25897b;color:#24534d;padding:12px 16px;font-size:14px}
+#path-form {display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+#path-form label {display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--teal)}
+#path-form label:first-child {flex:1 1 270px;min-width:0}
+#path-form button,#path-form select {min-height:46px}
+.path-steps {padding-left:22px;max-width:780px}
+.path-steps li {padding:8px 0}
+.path-steps .text-btn {font-size:16px;white-space:normal;text-align:left}
+.path-steps li::marker {color:var(--teal);font-weight:bold}
+.archive small,.path-steps small,.similar small {display:block;color:var(--muted)}
+.archive li,.similar li,.map-list li {padding:10px 0;border-top:1px solid var(--line)}
+.archive ul,.similar ul,.map-list ul {padding:0;list-style:none}
+.map-list {flex-basis:100%;min-width:0;text-align:left}
+.map-list ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 20px}
+.archive .text-btn,.map-list .text-btn,.similar .text-btn,.record-people .text-btn {white-space:normal;text-align:left}
+.similar {padding:12px;background:#f6fafc}
+.similar ul {margin-bottom:0}
+.record-people {display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.record-people small {color:var(--muted)}
+.period-panel {display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap}
+.period-panel h3 {margin:0 0 5px}
+.period-panel p {margin:0}
+#obs-csv {white-space:nowrap}
+#matrix .mini-series {display:block;margin:6px 0 0}
+#matrix td:last-child {font-variant-numeric:tabular-nums}
+#matrix button[aria-pressed=true] {outline:2px solid #246c66;outline-offset:-2px}
+#project-brief .meeting-note {max-height:440px;overflow:auto}
+#project-brief .primary {margin-top:14px}
+@media(max-width:740px) {
+  #path-form label,#path-form button {width:100%}
+  .map-list,.idea,#map-path,.period-panel {padding:14px}
+  .period-panel {gap:10px}
+  #v-project .outside {min-height:32px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.introductions {border-top:1px solid var(--line);margin:18px 0 0;padding-top:14px}
+.introductions summary {font-weight:600}
+#bridge-cards article {display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0;font-size:14px}
+#bridge-cards article:first-child {margin-top:14px}
+#bridge-cards article>div {flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+#bridge-cards .text-btn {white-space:normal;text-align:left}
+#bridge-cards article small {color:var(--muted)}
+
+#project-ratings[hidden] {display:none}
+#project-ratings>div {flex:1 1 420px}
+#v-project .rating {border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+#v-project .rating select {width:auto;max-width:100%;padding:7px 10px;font-size:14px}

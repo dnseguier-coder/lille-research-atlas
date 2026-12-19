@@ -12,7 +12,10 @@
 
   // Dictionnaire FR -> EN (formes normalisées sans accents). Extensible : une ligne = un concept.
   const FR_EN = {
-    profond: ['deep'], stockage: ['storage'], inegalites: ['inequalities', 'inequality'], sociales: ['social'],
+    acces: ['access'], soins: ['care'], motifs: ['patterns'], prediction: ['predictive','predict'], transition: ['transition'], energetique: ['energy'],
+    modeles: ['models'], signaux: ['signals'], vieillissement: ['aging','ageing'], effets: ['effects'],
+    images: ['image','images'], cerebrale: ['brain','cerebral'], air: ['air','atmospheric'],
+    profonde: ['deep'], profond: ['deep'], stockage: ['storage'], inegalites: ['inequalities', 'inequality'], sociales: ['social'],
     imagerie: ['imaging'], modelisation: ['modelling', 'modeling'], capteur: ['sensor'], capteurs: ['sensor', 'sensors'],
     sociologie: ['sociology', 'sociological'], psychologie: ['psychology', 'psychological'],
     climat: ['climate'], climatique: ['climate'], environnement: ['environment', 'environmental'],
