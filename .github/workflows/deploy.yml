@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths: ["site/**", "ingest/**", ".github/workflows/deploy.yml"]
-  schedule:
-    - cron: "17 3 * * 1"   # lundi 03:17 UTC : rafraîchissement hebdomadaire
+  # Moissonnage hebdomadaire suspendu ; lancement manuel conservé.
+  # schedule:
+  #   - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       ingest:
